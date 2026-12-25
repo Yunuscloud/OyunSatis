@@ -234,19 +234,19 @@ export const GAME_GUIDES = {
     tip: 'Canlı Masa Odası’nda arkadaşlarınızla aynı anda yarışmak kafede küçük bir bilgi yarışması atmosferi yaratır.',
   },
   'bes-saniye': {
-    goal: 'Sadece 5 saniye (veya seçtiğin süre) içinde ekrandaki konuyla ilgili 3 farklı örnek sayarak puan kazanmak.',
+    goal: 'Süre dolmadan ekranda anında açılan konuyla ilgili 3 farklı örnek sayarak puan kazanmak.',
     steps: [
-      'Oyuncu isimlerini, süreyi (5, 7 veya 10 sn) ve hedef puanı (5, 10 veya 15) belirleyin.',
-      'Sıradaki oyuncunun yanındaki kişi soruyu yüksek sesle okur ve "Süreyi Başlat" butonuna basar.',
-      'Oyuncu süre bitmeden 3 geçerli örnek saymaya çalışır (Örn: "3 sıcak içecek say!").',
-      'Başarırsa "Başardı (+1)" butonuna, takılırsa "Süre Doldu" butonuna basılır ve sıra sonrakine geçer.',
+      'Oyuncu isimlerini, süreyi (5, 7 veya 10 sn) ve hedef puanı belirleyin.',
+      'Soru önceden görünmez; sıradaki oyuncu hazır olduğunda "Soruyu Aç ve Başlat" butonuna basılır.',
+      'Soru ekrana geldiği anda süre başlar ve oyuncu süre bitmeden 3 geçerli örnek saymaya çalışır.',
+      'Süre dolmadan sayarsa "Başardı" butonuna basılır; süre biterse otomatik bilemedi sayılır ve sıradaki oyuncuya geçilir.',
     ],
     rules: [
       'Aynı örneği iki kez saymak geçersizdir.',
-      'Masadakiler komik veya yaratıcı cevapların geçerli olup olmadığına birlikte karar verir.',
+      'Masadakiler cevapların geçerli olup olmadığına birlikte karar verir.',
       'Hedef puana ilk ulaşan oyuncu kazanır.',
     ],
-    tip: 'Soruyu okuduktan hemen sonra süreyi başlatın; 5 saniye düşündüğünüzden çok daha hızlı geçer!',
+    tip: 'Soru açıldığı anda süre başladığı için ilk aklına geleni hiç duraksamadan söyle.',
   },
   'ben-kimim': {
     goal: 'Telefonu alnında tutarken arkadaşlarının verdiği ipuçlarıyla ekranda yazan kelimeyi süre bitmeden tahmin etmek.',

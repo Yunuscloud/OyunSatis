@@ -4,7 +4,7 @@ import { escapeHtml, renderGameHeader, renderInlineGuide, bindHeaderActions } fr
 
 export function mountBesSaniye(container, onExit) {
   let state = {
-    phase: 'setup', // setup | ready | running | judge | winner
+    phase: 'setup', // setup | ready | running | timeout | winner
     players: [],
     warning: '',
     scores: [],
@@ -14,20 +14,27 @@ export function mountBesSaniye(container, onExit) {
     deck: shuffle(FIVE_SECOND_PROMPTS),
     cardIndex: 0,
     timeLeft: 5,
+    lastResult: null,  // { name, ok }
     timerId: null,
+    advanceTimerId: null,
   };
 
-  function clearTimer() {
+  function clearTimers() {
     if (state.timerId) {
       clearInterval(state.timerId);
       state.timerId = null;
     }
+    if (state.advanceTimerId) {
+      clearTimeout(state.advanceTimerId);
+      state.advanceTimerId = null;
+    }
   }
 
   function backToMenu() {
-    clearTimer();
+    clearTimers();
     state.phase = 'setup';
     state.warning = '';
+    state.lastResult = null;
     render();
   }
 
@@ -44,55 +51,69 @@ export function mountBesSaniye(container, onExit) {
       render();
       return;
     }
+    clearTimers();
     state.warning = '';
     state.scores = state.players.map(() => 0);
     state.turnIndex = 0;
     state.deck = shuffle(FIVE_SECOND_PROMPTS);
     state.cardIndex = 0;
+    state.lastResult = null;
     state.phase = 'ready';
     sound.playPop();
     render();
   }
 
-  function startCountdown() {
+  function advanceToNextTurn(lastOk) {
+    const prevName = state.players[state.turnIndex];
+    state.lastResult = { name: prevName, ok: lastOk };
+    state.turnIndex = (state.turnIndex + 1) % state.players.length;
+    state.cardIndex = (state.cardIndex + 1) % state.deck.length;
+    if (state.cardIndex === 0) {
+      state.deck = shuffle(FIVE_SECOND_PROMPTS);
+    }
+    state.phase = 'ready';
+    render();
+  }
+
+  function revealAndStartCountdown() {
+    clearTimers();
     state.phase = 'running';
     state.timeLeft = state.duration;
     sound.playPop();
     render();
 
-    clearTimer();
     state.timerId = setInterval(() => {
       state.timeLeft--;
       if (state.timeLeft > 0) sound.playTick();
       const el = container.querySelector('#fs-big-timer');
       if (el) el.textContent = state.timeLeft;
       if (state.timeLeft <= 0) {
-        clearTimer();
+        clearTimers();
         sound.playTabu();
-        state.phase = 'judge';
+        state.phase = 'timeout';
         render();
+        // Automatically mark failed and move to the next player & next question
+        state.advanceTimerId = setTimeout(() => {
+          state.advanceTimerId = null;
+          advanceToNextTurn(false);
+        }, 1100);
       }
     }, 1000);
   }
 
-  function nextTurn(wonPoint) {
-    if (wonPoint) {
-      sound.playSuccess();
-      state.scores[state.turnIndex]++;
-      if (state.scores[state.turnIndex] >= state.targetScore) {
-        state.phase = 'winner';
-        sound.playFanfare();
-        burstConfetti();
-        render();
-        return;
-      }
-    } else {
-      sound.playPass();
+  function markSuccess() {
+    if (state.phase !== 'running') return;
+    clearTimers();
+    sound.playSuccess();
+    state.scores[state.turnIndex]++;
+    if (state.scores[state.turnIndex] >= state.targetScore) {
+      state.phase = 'winner';
+      sound.playFanfare();
+      burstConfetti();
+      render();
+      return;
     }
-    state.turnIndex = (state.turnIndex + 1) % state.players.length;
-    state.cardIndex = (state.cardIndex + 1) % state.deck.length;
-    state.phase = 'ready';
-    render();
+    advanceToNextTurn(true);
   }
 
   function render() {
@@ -180,11 +201,25 @@ export function mountBesSaniye(container, onExit) {
 
     if (state.phase === 'winner') {
       const champ = state.players[state.turnIndex];
+      const ranked = state.players
+        .map((name, i) => ({ name, score: state.scores[i] }))
+        .sort((a, b) => b.score - a.score);
+
       container.innerHTML = `
         <div class="view-enter">
           ${renderGameHeader('bes-saniye', '5 Saniye Kuralı', { showMenu: true })}
           <div class="board-panel panel-stack" style="text-align:center;">
             <h3 style="margin:0; font-family:var(--font-display); font-size:2rem; color:var(--coral-lip);">${escapeHtml(champ)} Kazandı</h3>
+
+            <div class="ranking-list">
+              ${ranked.map((r, idx) => `
+                <div class="ranking-row ${idx < 3 ? `rank-${idx + 1}` : ''}">
+                  <span>${idx + 1}. ${escapeHtml(r.name)}</span>
+                  <span style="font-family:var(--font-display); font-size:1.1rem;">${r.score} Puan</span>
+                </div>
+              `).join('')}
+            </div>
+
             <div class="two-col">
               <button id="btn-fs-again" class="btn btn-honey btn-lg" type="button">Tekrar Oyna</button>
               <button id="btn-fs-setup" class="btn btn-cream btn-lg" type="button">Ayarlar</button>
@@ -213,40 +248,48 @@ export function mountBesSaniye(container, onExit) {
           `).join('')}
         </div>
 
-        <div class="cozy-card">
-          <span class="cozy-card-type">${escapeHtml(currentPlayer)}</span>
-          <p class="cozy-card-text">${escapeHtml(prompt)}</p>
-          ${state.phase === 'running' ? `<div id="fs-big-timer" class="big-letter" style="color:var(--coral); margin-top:14px;">${state.timeLeft}</div>` : ''}
-        </div>
-
         ${state.phase === 'ready' ? `
+          <div class="cozy-card">
+            ${state.lastResult ? `
+              <span class="player-count" style="margin-bottom:10px; ${state.lastResult.ok ? 'background:var(--sage-soft); color:var(--sage-lip);' : 'background:var(--berry-soft); color:var(--berry-lip);'}">
+                ${escapeHtml(state.lastResult.name)} ${state.lastResult.ok ? 'başardı' : 'bilemedi'}
+              </span>
+            ` : ''}
+            <span class="cozy-card-type">Sıra · ${escapeHtml(currentPlayer)}</span>
+            <p class="cozy-card-text" style="font-size:1.2rem; color:var(--ink-secondary);">
+              Hazır olduğunda soruyu aç; süre anında başlar.
+            </p>
+          </div>
+
           <button id="btn-fs-go" class="btn btn-coral btn-lg btn-block" type="button">
-            Süreyi Başlat
+            Soruyu Aç ve Başlat
           </button>
         ` : state.phase === 'running' ? `
+          <div class="cozy-card">
+            <span class="cozy-card-type">${escapeHtml(currentPlayer)}</span>
+            <p class="cozy-card-text">${escapeHtml(prompt)}</p>
+            <div id="fs-big-timer" class="big-letter" style="color:var(--coral); margin-top:14px;">${state.timeLeft}</div>
+          </div>
+
           <button id="btn-fs-early-ok" class="btn btn-sage btn-lg btn-block" type="button">
             Başardı
           </button>
         ` : `
-          <div class="two-col">
-            <button id="btn-fs-fail" class="btn btn-berry btn-lg" type="button">Yetiştiremedi</button>
-            <button id="btn-fs-ok" class="btn btn-sage btn-lg" type="button">Başardı</button>
+          <div class="cozy-card" style="border-color:var(--berry); background:var(--berry-soft);">
+            <span class="cozy-card-type" style="background:var(--berry); color:#FFFDF8;">Süre Doldu</span>
+            <p class="cozy-card-text" style="color:var(--berry-lip);">${escapeHtml(currentPlayer)} bilemedi</p>
           </div>
         `}
       </div>
     `;
 
-    bindHeaderActions(container, 'bes-saniye', () => { clearTimer(); onExit(); }, backToMenu);
+    bindHeaderActions(container, 'bes-saniye', () => { clearTimers(); onExit(); }, backToMenu);
     const goBtn = container.querySelector('#btn-fs-go');
-    if (goBtn) goBtn.onclick = startCountdown;
+    if (goBtn) goBtn.onclick = revealAndStartCountdown;
     const earlyBtn = container.querySelector('#btn-fs-early-ok');
-    if (earlyBtn) earlyBtn.onclick = () => { clearTimer(); nextTurn(true); };
-    const okBtn = container.querySelector('#btn-fs-ok');
-    if (okBtn) okBtn.onclick = () => nextTurn(true);
-    const failBtn = container.querySelector('#btn-fs-fail');
-    if (failBtn) failBtn.onclick = () => nextTurn(false);
+    if (earlyBtn) earlyBtn.onclick = markSuccess;
   }
 
   render();
-  return () => clearTimer();
+  return () => clearTimers();
 }
