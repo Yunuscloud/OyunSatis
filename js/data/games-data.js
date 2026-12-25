@@ -133,18 +133,6 @@ export const GAMES_CATALOG = [
     color: 'sage',
     cta: 'Zinciri Başlat',
   },
-  {
-    id: 'sohbet',
-    name: 'Masa Kartları',
-    shortDesc: 'Filtresiz itiraflar, acımasız "Bu masada kim?" oylamaları ve cesur gece soruları.',
-    players: '2–10 Kişi',
-    minPlayers: 2,
-    maxPlayers: 10,
-    duration: 'Sınırsız',
-    mode: 'Tek Telefon · Yetişkin',
-    color: 'honey',
-    cta: 'Kart Çek',
-  },
 ];
 
 // ============================================================================
@@ -408,52 +396,6 @@ export const KELIME_CATEGORIES = [
   { id: 'sehir', name: 'Şehir & Ülke', desc: 'Dünyadan şehir veya ülke adı söyle.' },
   { id: 'yemek', name: 'Yemek & İçecek', desc: 'Lezzetli bir yiyecek veya içecek adı söyle.' },
   { id: 'isim', name: 'İsim & Hayvan', desc: 'İnsan ismi ya da hayvan adı söyle.' },
-];
-
-export const SOHBET_CARDS = [
-  // ACIMASIZ ("Bu masada kim...")
-  { type: 'Acımasız', text: 'Bu masada en çok eski sevgilisinin profiline gizli hesaptan bakan kişi kim?' },
-  { type: 'Acımasız', text: 'Bu masada sarhoşken yanlış kişiye mesaj atıp sabah "telefonu arkadaşım aldı" yalanını söyleyecek kişi kim?' },
-  { type: 'Acımasız', text: 'Bu masada "benimle alakası yok" deyip aslında olayın tam göbeğinde olan en büyük yalancı kim?' },
-  { type: 'Acımasız', text: 'Bu masada ilk buluşmada hesabı kitleyip bir daha ortadan kaybolmaya en yakın kişi kim?' },
-  { type: 'Acımasız', text: 'Bu masada sevgilisi varken bile flört etmeyi "sadece kibarlık" diye savunacak kişi kim?' },
-  { type: 'Acımasız', text: 'Bu masada bir gecelik macera yaşayıp ertesi gün adını bile hatırlamayacak kişi kim?' },
-  { type: 'Acımasız', text: 'Bu masada telefon galerisi açılsa ortamın bir anda buz keseceği kişi kim?' },
-  { type: 'Acımasız', text: 'Bu masada arkadaşının eski sevgilisine göz koyma potansiyeli en yüksek olan kişi kim?' },
-  { type: 'Acımasız', text: 'Bu masada para için en tuhaf işi gözünü kırpmadan kabul edecek kişi kim?' },
-  { type: 'Acımasız', text: 'Bu masada "asla yapmam" dediği her şeyi gizlice yapmış olan kişi kim?' },
-
-  // İTİRAF
-  { type: 'İtiraf', text: 'Hayatında söylediğin ve hâlâ kimsenin yakalamadığı en büyük yalan ne?' },
-  { type: 'İtiraf', text: 'Bu masada oturan birinin arkasından söylediğin en sert şey neydi? Ya itiraf et ya pas geçip ceza çek.' },
-  { type: 'İtiraf', text: 'Bugüne kadar yaptığın ve hatırlayınca hâlâ utançtan yerin dibine girdiğin en rezil olay ne?' },
-  { type: 'İtiraf', text: 'En son kimin mesajını bilerek görüldüde bırakıp başka biriyle buluştun?' },
-  { type: 'İtiraf', text: 'Aynı anda iki kişiyi idare ettiğin ya da birini yedekte tuttuğun oldu mu? Detay ver.' },
-  { type: 'İtiraf', text: 'Bu masadakilerden birinin telefonunu 2 dakika karıştırma hakkın olsa kimin telefonunu seçerdin ve neye bakardın?' },
-  { type: 'İtiraf', text: 'Bugüne kadar en çok pişman olduğun ama yine olsa yine yaparım dediğin şey ne?' },
-  { type: 'İtiraf', text: 'Bir arkadaşının sırrını başka birine sattığın oldu mu? Kime, ne zaman?' },
-
-  // CESARET
-  { type: 'Cesaret', text: 'Telefonunda son arattığın 3 Google veya Instagram aramasını masaya yüksek sesle oku.' },
-  { type: 'Cesaret', text: 'WhatsApp’ta en son konuştuğun 3. kişiye "Sana itiraf etmem gereken bir şey var..." yazıp gönder.' },
-  { type: 'Cesaret', text: 'Sağındaki kişinin telefonundan rastgele bir fotoğraf seçip neden çekildiğini uydurmadan anlat.' },
-  { type: 'Cesaret', text: 'Bu masadaki herkese tek tek en gıcık olduğu huyunu yüzüne karşı dürüstçe söyle.' },
-  { type: 'Cesaret', text: 'Son 1 haftada attığın en utandırıcı veya en saçma mesajı masaya göster.' },
-  { type: 'Cesaret', text: 'Instagram’da son beğendiğin 3 gönderiyi veya kaydettiğin son paylaşımı masaya aç.' },
-  { type: 'Cesaret', text: 'Masadan birinin seçeceği birine "Bu gece çok kötüyüm, konuşabilir miyiz?" diye sesli mesaj at.' },
-  { type: 'Cesaret', text: 'Bu masada kiminle asla tatile çıkmayacağını ve nedenini lafı dolandırmadan söyle.' },
-
-  // 18+ GECE
-  { type: '18+ Gece', text: 'Bu masada en gizli fantezilere sahip olduğunu düşündüğün kişi kim? Neden?' },
-  { type: '18+ Gece', text: 'Bugüne kadar yaşadığın en tuhaf, en absürt ya da en beklenmedik flört / gece anısı neydi?' },
-  { type: '18+ Gece', text: 'Bu masadaki biriyle tek gecelik bir kaçamak yapmak zorunda kalsan kimi seçerdin?' },
-  { type: '18+ Gece', text: 'Bir ilişkide seni anında soğutan en tuhaf ya da en acımasız detay ne?' },
-  { type: '18+ Gece', text: 'Hayatında en çok etkilendiğin ama asla açılamadığın ya da yasak olan kişi kimdi?' },
-  { type: '18+ Gece', text: 'Gece 03.00’te "uyudun mu?" mesajı atsa hiç düşünmeden kalkıp gideceğin biri var mı?' },
-  { type: '18+ Gece', text: 'Bu masada dışarıdan en masum görünüp aslında en tehlikeli olan kişi kim?' },
-  { type: '18+ Gece', text: 'Yakalanma riski en yüksek olan yerde yaşadığın en cesur anı anlat.' },
-  { type: '18+ Gece', text: 'Sadece tek bir gece için tüm kurallar ve sonuçlar silinse, yapacağın ilk şey ne olurdu?' },
-  { type: '18+ Gece', text: 'Bu masada en çok kimin geçmişi açığa çıksa sabaha kadar konuşulur?' },
 ];
 
 export const FIVE_SECOND_PROMPTS = [

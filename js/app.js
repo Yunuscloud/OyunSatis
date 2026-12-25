@@ -11,7 +11,6 @@ import {
 import { mountTabu } from './games/tabu.js';
 import { mountImposter } from './games/imposter.js';
 import { mountKelimeZinciri } from './games/kelime-avi.js';
-import { mountSohbetKartlari } from './games/sohbet.js';
 import { mountDortlu } from './games/dortlu.js';
 import { mountTrivia } from './games/trivia.js';
 import { mountBesSaniye } from './games/bes-saniye.js';
@@ -35,7 +34,7 @@ const sessionModalBody = document.getElementById('session-modal-body');
 const btnCloseModal = document.getElementById('btn-close-modal');
 
 const MULTI_ONLY_IDS = new Set(['pisti', 'ciz-bil']);
-const MULTI_CAPABLE_IDS = new Set(['pisti', 'ciz-bil', 'dortlu', 'trivia', 'sohbet']);
+const MULTI_CAPABLE_IDS = new Set(['pisti', 'ciz-bil', 'dortlu', 'trivia']);
 
 let session = getOrCreateTableSession();
 let activeFilter = 'all'; // all | single | multi | two
@@ -253,7 +252,6 @@ function openGame(gameId, options = {}) {
   else if (gameId === 'tabu') cleanupActiveGame = mountTabu(mainEl, onExit);
   else if (gameId === 'imposter') cleanupActiveGame = mountImposter(mainEl, onExit);
   else if (gameId === 'kelime') cleanupActiveGame = mountKelimeZinciri(mainEl, onExit);
-  else if (gameId === 'sohbet') cleanupActiveGame = mountSohbetKartlari(mainEl, onExit);
   else if (gameId === 'dortlu') cleanupActiveGame = mountDortlu(mainEl, onExit, options);
   else if (gameId === 'trivia') cleanupActiveGame = mountTrivia(mainEl, onExit, options);
   else if (gameId === 'bes-saniye') cleanupActiveGame = mountBesSaniye(mainEl, onExit);
