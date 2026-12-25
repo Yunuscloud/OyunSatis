@@ -24,7 +24,7 @@ export function mountSohbetKartlari(container, onExit) {
 
   function render() {
     const card = deck[index];
-    const types = ['Hepsi', 'Tatlı Sohbet', 'Kim Daha Çok?', 'Masa Görevi', 'Derin Sorular'];
+    const types = ['Hepsi', 'Acımasız', 'İtiraf', 'Cesaret', '18+ Gece'];
 
     container.innerHTML = `
       <div class="view-enter">

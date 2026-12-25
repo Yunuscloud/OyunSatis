@@ -136,12 +136,12 @@ export const GAMES_CATALOG = [
   {
     id: 'sohbet',
     name: 'Masa Kartları',
-    shortDesc: 'Tatlı sohbet soruları, "Kim Daha Çok?" oylamaları ve kafeye uygun eğlenceli görevler.',
+    shortDesc: 'Filtresiz itiraflar, acımasız "Bu masada kim?" oylamaları ve cesur gece soruları.',
     players: '2–10 Kişi',
     minPlayers: 2,
     maxPlayers: 10,
     duration: 'Sınırsız',
-    mode: 'Tek Telefon · Sohbet',
+    mode: 'Tek Telefon · Yetişkin',
     color: 'honey',
     cta: 'Kart Çek',
   },
@@ -411,26 +411,49 @@ export const KELIME_CATEGORIES = [
 ];
 
 export const SOHBET_CARDS = [
-  { type: 'Tatlı Sohbet', text: 'Sınırsız bütçen olsa yarın sabah ilk hangi şehre uyanmak isterdin?' },
-  { type: 'Kim Daha Çok?', text: 'Bu masada hesabı ödemeyi unutup kalkmaya en yakın kişi kim?' },
-  { type: 'Masa Görevi', text: 'Bir sonraki içeceğin gelene kadar en sevdiğin çocukluk çizgi filmini 10 saniyede anlat.' },
-  { type: 'Derin Sorular', text: 'Son bir yılda sana en iyi gelen karar neydi?' },
-  { type: 'Tatlı Sohbet', text: 'Hayatında yediğin en unutulmaz yemek hangisiydi ve kiminle yemiştin?' },
-  { type: 'Kim Daha Çok?', text: 'Tatile giderken bavuluna en gereksiz eşyayı koyacak kişi kim?' },
-  { type: 'Masa Görevi', text: 'Sağındaki kişinin telefon ekranında en çok hangi uygulamayı kullandığını tahmin et!' },
-  { type: 'Derin Sorular', text: '10 yıl önceki haline tek bir cümlelik tavsiye gönderebilsen ne yazardın?' },
-  { type: 'Tatlı Sohbet', text: 'Bir günlüğüne görünmez olsan ilk yapacağın masum şey ne olurdu?' },
-  { type: 'Kim Daha Çok?', text: 'Korku filminde ilk çığlığı atacak kişi kim?' },
-  { type: 'Tatlı Sohbet', text: 'Bir süper güç seçsen: zamanı 5 dakika geri almak mı, hayvanlarla konuşmak mı?' },
-  { type: 'Masa Görevi', text: 'Masadaki herkese 15 saniye içinde tek kelimelik tatlı bir lakap tak.' },
-  { type: 'Kim Daha Çok?', text: 'Bir kafede en uzun süre menüye bakıp sonunda yine aynı şeyi söyleyen kişi kim?' },
-  { type: 'Derin Sorular', text: 'Seni en çabuk sakinleştiren ve huzur veren yer neresi?' },
-  { type: 'Tatlı Sohbet', text: 'Seni anında mutlu eden o küçük günlük alışkanlık ne?' },
-  { type: 'Kim Daha Çok?', text: 'Buluşmaya "5 dakikaya oradayım" deyip evden yeni çıkan kişi kim?' },
-  { type: 'Tatlı Sohbet', text: 'Bir kitap ya da dizi karakteriyle kahve içme şansın olsa kimi seçerdin?' },
-  { type: 'Kim Daha Çok?', text: 'Issız bir adaya düşsek en hızlı ateş yakıp hayatta kalacak kişi kim?' },
-  { type: 'Masa Görevi', text: 'Solundaki kişiyle göz teması kurmadan 15 saniye boyunca ciddi bir haber sunar gibi konuş!' },
-  { type: 'Derin Sorular', text: 'Hayatında "iyi ki denemişim" dediğin en cesur an hangisi?' },
+  // ACIMASIZ ("Bu masada kim...")
+  { type: 'Acımasız', text: 'Bu masada en çok eski sevgilisinin profiline gizli hesaptan bakan kişi kim?' },
+  { type: 'Acımasız', text: 'Bu masada sarhoşken yanlış kişiye mesaj atıp sabah "telefonu arkadaşım aldı" yalanını söyleyecek kişi kim?' },
+  { type: 'Acımasız', text: 'Bu masada "benimle alakası yok" deyip aslında olayın tam göbeğinde olan en büyük yalancı kim?' },
+  { type: 'Acımasız', text: 'Bu masada ilk buluşmada hesabı kitleyip bir daha ortadan kaybolmaya en yakın kişi kim?' },
+  { type: 'Acımasız', text: 'Bu masada sevgilisi varken bile flört etmeyi "sadece kibarlık" diye savunacak kişi kim?' },
+  { type: 'Acımasız', text: 'Bu masada bir gecelik macera yaşayıp ertesi gün adını bile hatırlamayacak kişi kim?' },
+  { type: 'Acımasız', text: 'Bu masada telefon galerisi açılsa ortamın bir anda buz keseceği kişi kim?' },
+  { type: 'Acımasız', text: 'Bu masada arkadaşının eski sevgilisine göz koyma potansiyeli en yüksek olan kişi kim?' },
+  { type: 'Acımasız', text: 'Bu masada para için en tuhaf işi gözünü kırpmadan kabul edecek kişi kim?' },
+  { type: 'Acımasız', text: 'Bu masada "asla yapmam" dediği her şeyi gizlice yapmış olan kişi kim?' },
+
+  // İTİRAF
+  { type: 'İtiraf', text: 'Hayatında söylediğin ve hâlâ kimsenin yakalamadığı en büyük yalan ne?' },
+  { type: 'İtiraf', text: 'Bu masada oturan birinin arkasından söylediğin en sert şey neydi? Ya itiraf et ya pas geçip ceza çek.' },
+  { type: 'İtiraf', text: 'Bugüne kadar yaptığın ve hatırlayınca hâlâ utançtan yerin dibine girdiğin en rezil olay ne?' },
+  { type: 'İtiraf', text: 'En son kimin mesajını bilerek görüldüde bırakıp başka biriyle buluştun?' },
+  { type: 'İtiraf', text: 'Aynı anda iki kişiyi idare ettiğin ya da birini yedekte tuttuğun oldu mu? Detay ver.' },
+  { type: 'İtiraf', text: 'Bu masadakilerden birinin telefonunu 2 dakika karıştırma hakkın olsa kimin telefonunu seçerdin ve neye bakardın?' },
+  { type: 'İtiraf', text: 'Bugüne kadar en çok pişman olduğun ama yine olsa yine yaparım dediğin şey ne?' },
+  { type: 'İtiraf', text: 'Bir arkadaşının sırrını başka birine sattığın oldu mu? Kime, ne zaman?' },
+
+  // CESARET
+  { type: 'Cesaret', text: 'Telefonunda son arattığın 3 Google veya Instagram aramasını masaya yüksek sesle oku.' },
+  { type: 'Cesaret', text: 'WhatsApp’ta en son konuştuğun 3. kişiye "Sana itiraf etmem gereken bir şey var..." yazıp gönder.' },
+  { type: 'Cesaret', text: 'Sağındaki kişinin telefonundan rastgele bir fotoğraf seçip neden çekildiğini uydurmadan anlat.' },
+  { type: 'Cesaret', text: 'Bu masadaki herkese tek tek en gıcık olduğu huyunu yüzüne karşı dürüstçe söyle.' },
+  { type: 'Cesaret', text: 'Son 1 haftada attığın en utandırıcı veya en saçma mesajı masaya göster.' },
+  { type: 'Cesaret', text: 'Instagram’da son beğendiğin 3 gönderiyi veya kaydettiğin son paylaşımı masaya aç.' },
+  { type: 'Cesaret', text: 'Masadan birinin seçeceği birine "Bu gece çok kötüyüm, konuşabilir miyiz?" diye sesli mesaj at.' },
+  { type: 'Cesaret', text: 'Bu masada kiminle asla tatile çıkmayacağını ve nedenini lafı dolandırmadan söyle.' },
+
+  // 18+ GECE
+  { type: '18+ Gece', text: 'Bu masada en gizli fantezilere sahip olduğunu düşündüğün kişi kim? Neden?' },
+  { type: '18+ Gece', text: 'Bugüne kadar yaşadığın en tuhaf, en absürt ya da en beklenmedik flört / gece anısı neydi?' },
+  { type: '18+ Gece', text: 'Bu masadaki biriyle tek gecelik bir kaçamak yapmak zorunda kalsan kimi seçerdin?' },
+  { type: '18+ Gece', text: 'Bir ilişkide seni anında soğutan en tuhaf ya da en acımasız detay ne?' },
+  { type: '18+ Gece', text: 'Hayatında en çok etkilendiğin ama asla açılamadığın ya da yasak olan kişi kimdi?' },
+  { type: '18+ Gece', text: 'Gece 03.00’te "uyudun mu?" mesajı atsa hiç düşünmeden kalkıp gideceğin biri var mı?' },
+  { type: '18+ Gece', text: 'Bu masada dışarıdan en masum görünüp aslında en tehlikeli olan kişi kim?' },
+  { type: '18+ Gece', text: 'Yakalanma riski en yüksek olan yerde yaşadığın en cesur anı anlat.' },
+  { type: '18+ Gece', text: 'Sadece tek bir gece için tüm kurallar ve sonuçlar silinse, yapacağın ilk şey ne olurdu?' },
+  { type: '18+ Gece', text: 'Bu masada en çok kimin geçmişi açığa çıksa sabaha kadar konuşulur?' },
 ];
 
 export const FIVE_SECOND_PROMPTS = [
@@ -576,18 +599,18 @@ export function pickNextTabuTeams() {
 }
 
 export const KIM_DAHA_COK_LIVE_PROMPTS = [
-  'Bu masada hesabı ödemeyi unutup kalkmaya en yakın kişi kim?',
-  'Tatile giderken bavuluna en gereksiz eşyayı koyacak kişi kim?',
-  'Buluşmaya "5 dakikaya oradayım" deyip evden yeni çıkan kişi kim?',
-  'Korku filminde ilk çığlığı atacak kişi kim?',
-  'Kafede menüye 15 dakika bakıp sonunda yine aynı içeceği söyleyen kişi kim?',
-  'Issız bir adaya düşsek en hızlı ateş yakıp hayatta kalacak kişi kim?',
-  'Bir sırrı 24 saat bile tutamadan ağzından kaçıracak kişi kim?',
-  'Piyangodan büyük ikramiye çıksa parayı 1 haftada bitirecek kişi kim?',
-  'Grup fotoğrafında her seferinde gözü kapalı çıkan kişi kim?',
-  'En küçük şeye bile kahkahalarla gülen kişi kim?',
-  'Sabah alarmını en az 5 kez ertelemeden uyanamayan kişi kim?',
-  'Bir günlüğüne ünlü olsa hemen paparazziye yakalanacak kişi kim?',
+  'Bu masada en çok eski sevgilisinin profiline gizli hesaptan bakan kişi kim?',
+  'Bu masada sarhoşken yanlış kişiye mesaj atıp sabah inkâr edecek kişi kim?',
+  'Bu masada telefon galerisi açılsa ortamın bir anda buz keseceği kişi kim?',
+  'Bu masada arkadaşının eski sevgilisine göz koyma potansiyeli en yüksek olan kişi kim?',
+  'Bu masada "asla yapmam" dediği her şeyi gizlice yapmış olan kişi kim?',
+  'Bu masada ilk buluşmada hesabı kitleyip bir daha ortadan kaybolacak kişi kim?',
+  'Bu masada dışarıdan en masum görünüp aslında en tehlikeli olan kişi kim?',
+  'Bu masada aynı anda iki kişiyi idare edebilecek en soğukkanlı kişi kim?',
+  'Bu masada bir sırrı 24 saat bile tutamadan ilk satacak kişi kim?',
+  'Bu masada gece 03.00’te "uyudun mu?" mesajına hiç düşünmeden koşacak kişi kim?',
+  'Bu masada en çok kimin geçmişi açığa çıksa sabaha kadar konuşulur?',
+  'Bu masada para için en tuhaf işi gözünü kırpmadan kabul edecek kişi kim?',
 ];
 
 export const MEMORY_THEMES = {
