@@ -1,0 +1,372 @@
+import { GAMES_CATALOG } from './data/games-data.js';
+import { sound } from './sound.js';
+import { roomClient } from './room-client.js';
+import {
+  getOrCreateTableSession,
+  createFreshSession,
+  expireCurrentSession,
+  getRemainingMinutes,
+  isSessionActive,
+} from './session.js';
+import { mountTabu } from './games/tabu.js';
+import { mountImposter } from './games/imposter.js';
+import { mountKelimeZinciri } from './games/kelime-avi.js';
+import { mountSohbetKartlari } from './games/sohbet.js';
+import { mountDortlu } from './games/dortlu.js';
+import { mountTrivia } from './games/trivia.js';
+import { mountBesSaniye } from './games/bes-saniye.js';
+import { mountBenKimim } from './games/ben-kimim.js';
+import { mountCizBil } from './games/ciz-bil.js';
+import { mountVampir } from './games/vampir.js';
+import { mountHafiza } from './games/hafiza.js';
+import { mountRoomLobby } from './games/room-lobby.js';
+import { mountKimDahaCokLive } from './games/kim-daha-cok.js';
+import { mountPisti } from './games/pisti.js';
+
+const mainEl = document.getElementById('app-main');
+const tableStatusLabel = document.getElementById('table-status-label');
+const sessionTimerText = document.getElementById('session-timer-text');
+const btnHome = document.getElementById('btn-home');
+const btnSoundToggle = document.getElementById('btn-sound-toggle');
+const btnSessionInfo = document.getElementById('btn-session-info');
+const sessionModal = document.getElementById('session-modal');
+const sessionModalTitle = document.getElementById('session-modal-title');
+const sessionModalBody = document.getElementById('session-modal-body');
+const btnCloseModal = document.getElementById('btn-close-modal');
+
+const MULTI_ONLY_IDS = new Set(['pisti', 'ciz-bil']);
+const MULTI_CAPABLE_IDS = new Set(['pisti', 'ciz-bil', 'dortlu', 'trivia', 'sohbet']);
+
+let session = getOrCreateTableSession();
+let activeFilter = 'all'; // all | single | multi | two
+let cleanupActiveGame = null;
+let inLobby = true;
+
+roomClient.connect(session.tableCode);
+roomClient.subscribe(() => {
+  if (inLobby) {
+    const countBadge = document.getElementById('lobby-room-count');
+    if (countBadge) {
+      const n = roomClient.roomState.players?.length || 0;
+      countBadge.textContent = n > 0 ? `${n} kişi odada` : 'Oda boş';
+    }
+  }
+});
+
+function getGameIcon(id) {
+  switch (id) {
+    case 'pisti':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="16" height="20" rx="3"/><path d="M14 9c-2 2.4-4 4-4 5.8a2.3 2.3 0 0 0 4 1.5 2.3 2.3 0 0 0 4-1.5c0-1.8-2-3.4-4-5.8Z" fill="currentColor"/><path d="M14 16v3.5"/></svg>`;
+    case 'tabu':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="18" height="20" rx="4"/><line x1="9" y1="10" x2="19" y2="10"/><line x1="9" y1="15" x2="17" y2="15"/><line x1="9" y1="20" x2="14" y2="20"/></svg>`;
+    case 'imposter':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="11" r="4.5"/><path d="M5 23c1.5-4.5 5-6.5 9-6.5s7.5 2 9 6.5"/><path d="M9 7l5-3 5 3"/></svg>`;
+    case 'dortlu':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1"><rect x="4" y="5" width="20" height="18" rx="4"/><circle cx="10" cy="11" r="2" fill="currentColor"/><circle cx="18" cy="11" r="2"/><circle cx="10" cy="17" r="2"/><circle cx="18" cy="17" r="2" fill="currentColor"/></svg>`;
+    case 'trivia':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="9"/><path d="M11.5 11a2.7 2.7 0 0 1 5.2 1c0 1.8-2.7 2.2-2.7 4"/><circle cx="14" cy="19.5" r="0.8" fill="currentColor"/></svg>`;
+    case 'bes-saniye':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="15" r="8"/><path d="M14 11v4l3 2"/><path d="M10 4h8"/></svg>`;
+    case 'ben-kimim':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="20" height="12" rx="4"/><path d="M9 14h10"/></svg>`;
+    case 'ciz-bil':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 5l5 5L10 23H5v-5L18 5z"/></svg>`;
+    case 'vampir':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 15.5A7.5 7.5 0 1 1 12.5 8a6 6 0 0 0 7.5 7.5Z"/></svg>`;
+    case 'hafiza':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="8" height="8" rx="2"/><rect x="16" y="4" width="8" height="8" rx="2"/><rect x="4" y="16" width="8" height="8" rx="2"/><rect x="16" y="16" width="8" height="8" rx="2"/></svg>`;
+    case 'kelime':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 20L14 6l7 14"/><line x1="9.5" y1="15.5" x2="18.5" y2="15.5"/></svg>`;
+    case 'sohbet':
+    default:
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 14a7 7 0 0 1-7 7H7l-2 3v-9a7 7 0 1 1 16-1Z"/><circle cx="11" cy="14" r="1" fill="currentColor"/><circle cx="15" cy="14" r="1" fill="currentColor"/></svg>`;
+  }
+}
+
+function updateTopbarSession() {
+  const active = isSessionActive(session);
+  const mins = getRemainingMinutes(session);
+  if (active) {
+    tableStatusLabel.textContent = session.tableCode;
+    tableStatusLabel.style.color = 'var(--sage)';
+    sessionTimerText.textContent = `${mins} dk`;
+  } else {
+    tableStatusLabel.textContent = 'Süre Doldu';
+    tableStatusLabel.style.color = 'var(--berry)';
+    sessionTimerText.textContent = 'Kapalı';
+  }
+}
+
+function unmountGame() {
+  if (typeof cleanupActiveGame === 'function') {
+    cleanupActiveGame();
+    cleanupActiveGame = null;
+  }
+}
+
+function renderExpiredGate() {
+  inLobby = false;
+  unmountGame();
+  mainEl.innerHTML = `
+    <div class="board-panel expired-screen view-enter">
+      <h2>Masa Oturumu Sona Erdi</h2>
+      <p>
+        Bu link yalnızca <strong>${session.cafeName}</strong> masalarındaki QR kod okutulduğunda belirli süre boyunca aktiftir.
+        Devam etmek için masanızdaki QR kodu yeniden okutun.
+      </p>
+      <button id="btn-demo-rescan" class="btn btn-coral btn-lg" type="button">
+        Demo: QR Kodu Yeniden Okut
+      </button>
+    </div>
+  `;
+  mainEl.querySelector('#btn-demo-rescan').onclick = () => {
+    sound.playPop();
+    session = createFreshSession(session.tableCode || 'Masa 04');
+    roomClient.connect(session.tableCode);
+    updateTopbarSession();
+    renderLobby();
+  };
+}
+
+function renderLobby() {
+  unmountGame();
+  if (!isSessionActive(session)) {
+    renderExpiredGate();
+    return;
+  }
+  inLobby = true;
+
+  const filteredGames = GAMES_CATALOG.filter(g => {
+    if (activeFilter === 'single') return !MULTI_ONLY_IDS.has(g.id);
+    if (activeFilter === 'multi') return MULTI_CAPABLE_IDS.has(g.id);
+    if (activeFilter === 'two') return g.minPlayers <= 2;
+    return true;
+  });
+
+  const liveCount = roomClient.roomState.players?.length || 0;
+
+  mainEl.innerHTML = `
+    <div class="view-enter">
+      <!-- Slim, calm Table Room bar (no bloated promo banners!) -->
+      <section class="room-strip" aria-label="Masa Odası">
+        <div class="room-strip-info">
+          <div class="room-strip-title">${session.tableCode} · Çoklu Telefon Odası</div>
+          <span id="lobby-room-count" class="room-live-dot">${liveCount > 0 ? `${liveCount} kişi odada` : 'Oda boş'}</span>
+        </div>
+        <div class="room-strip-actions">
+          <button id="btn-open-host" class="btn btn-cobalt btn-sm" type="button">Oda Kur</button>
+          <button id="btn-open-join" class="btn btn-cream btn-sm" type="button">Katıl</button>
+        </div>
+      </section>
+
+      <!-- Clean Filter Tabs -->
+      <div class="filter-row lobby-filters" role="tablist" aria-label="Oyunları filtrele">
+        <button type="button" class="filter-chip ${activeFilter === 'all' ? 'active' : ''}" data-filter="all">Hepsi (${GAMES_CATALOG.length})</button>
+        <button type="button" class="filter-chip ${activeFilter === 'multi' ? 'active' : ''}" data-filter="multi">Çoklu Telefon</button>
+        <button type="button" class="filter-chip ${activeFilter === 'single' ? 'active' : ''}" data-filter="single">Tek Telefon</button>
+        <button type="button" class="filter-chip ${activeFilter === 'two' ? 'active' : ''}" data-filter="two">2 Kişilik</button>
+      </div>
+
+      <!-- Immediate Clean Game Grid -->
+      <section class="games-grid" aria-label="Oyunlar">
+        ${filteredGames.map(game => `
+          <button type="button" class="game-card clean-card" data-game="${game.id}">
+            <div class="clean-card-head">
+              <div class="game-emblem sm ${game.color}" aria-hidden="true">
+                ${getGameIcon(game.id)}
+              </div>
+              <div class="clean-card-titles">
+                <h3>${game.name}</h3>
+                <span class="clean-card-sub">${game.players} · ${game.mode}</span>
+              </div>
+            </div>
+            <p class="clean-card-desc">${game.shortDesc}</p>
+          </button>
+        `).join('')}
+      </section>
+    </div>
+  `;
+
+  mainEl.querySelectorAll('[data-filter]').forEach(chip => {
+    chip.onclick = () => {
+      sound.playPop();
+      activeFilter = chip.dataset.filter;
+      renderLobby();
+    };
+  });
+
+  mainEl.querySelector('#btn-open-host').onclick = () => {
+    sound.playPop();
+    openRoomLobby('host', 'pisti', false);
+  };
+  mainEl.querySelector('#btn-open-join').onclick = () => {
+    sound.playPop();
+    openRoomLobby('join', 'pisti', false);
+  };
+
+  mainEl.querySelectorAll('[data-game]').forEach(card => {
+    card.onclick = () => {
+      sound.playPop();
+      openGame(card.dataset.game);
+    };
+  });
+}
+
+function openRoomLobby(mode = 'host', preselectGame = 'pisti', suppressAutoJoinGame = false) {
+  if (!isSessionActive(session)) {
+    renderExpiredGate();
+    return;
+  }
+  inLobby = false;
+  unmountGame();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  cleanupActiveGame = mountRoomLobby(
+    mainEl,
+    renderLobby,
+    (liveGameType) => openGame(liveGameType, { liveRoom: true }),
+    mode,
+    preselectGame,
+    suppressAutoJoinGame
+  );
+}
+
+function openGame(gameId, options = {}) {
+  if (!isSessionActive(session)) {
+    renderExpiredGate();
+    return;
+  }
+  inLobby = false;
+  unmountGame();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // When exiting a live room game back to Room Lobby, suppress auto-bounce so user isn't trapped!
+  const onExit = options.liveRoom ? () => openRoomLobby('join', gameId, true) : renderLobby;
+
+  if (gameId === 'pisti') {
+    if (options.liveRoom) cleanupActiveGame = mountPisti(mainEl, onExit);
+    else openRoomLobby('host', 'pisti', false);
+  }
+  else if (gameId === 'tabu') cleanupActiveGame = mountTabu(mainEl, onExit);
+  else if (gameId === 'imposter') cleanupActiveGame = mountImposter(mainEl, onExit);
+  else if (gameId === 'kelime') cleanupActiveGame = mountKelimeZinciri(mainEl, onExit);
+  else if (gameId === 'sohbet') cleanupActiveGame = mountSohbetKartlari(mainEl, onExit);
+  else if (gameId === 'dortlu') cleanupActiveGame = mountDortlu(mainEl, onExit, options);
+  else if (gameId === 'trivia') cleanupActiveGame = mountTrivia(mainEl, onExit, options);
+  else if (gameId === 'bes-saniye') cleanupActiveGame = mountBesSaniye(mainEl, onExit);
+  else if (gameId === 'ben-kimim') cleanupActiveGame = mountBenKimim(mainEl, onExit);
+  else if (gameId === 'ciz-bil') {
+    if (options.liveRoom) cleanupActiveGame = mountCizBil(mainEl, onExit, options);
+    else openRoomLobby('host', 'ciz-bil', false);
+  }
+  else if (gameId === 'vampir') cleanupActiveGame = mountVampir(mainEl, onExit);
+  else if (gameId === 'hafiza') cleanupActiveGame = mountHafiza(mainEl, onExit);
+  else if (gameId === 'kim-daha-cok') cleanupActiveGame = mountKimDahaCokLive(mainEl, onExit);
+}
+
+function openSessionModal() {
+  sound.playPop();
+  const active = isSessionActive(session);
+  const mins = getRemainingMinutes(session);
+
+  sessionModalTitle.textContent = 'Masa Oturumu';
+  sessionModalBody.innerHTML = `
+    <p>
+      Her masa QR kodu kendi izole odasını açar; farklı masalar birbirine karışmaz.
+    </p>
+    <div class="session-code-box">
+      Kafe: ${session.cafeName}<br/>
+      Masa: ${session.tableCode}<br/>
+      Oturum: ${session.token}<br/>
+      Durum: ${active ? `Aktif (${mins} dk kaldı)` : 'Süresi doldu'}
+    </div>
+    <div class="panel-stack" style="gap:10px;">
+      <div class="two-col">
+        <button id="btn-switch-m4" class="btn btn-cream" type="button">Masa 04</button>
+        <button id="btn-switch-m7" class="btn btn-cream" type="button">Masa 07</button>
+      </div>
+      ${active ? `
+        <button id="btn-test-expire" class="btn btn-berry btn-block" type="button">
+          Demo: Süresi Dolmuş Linki Test Et
+        </button>
+      ` : `
+        <button id="btn-test-renew" class="btn btn-sage btn-block" type="button">
+          Demo: Yeni QR Okut
+        </button>
+      `}
+    </div>
+  `;
+
+  sessionModal.classList.remove('hidden');
+
+  sessionModalBody.querySelector('#btn-switch-m4').onclick = () => {
+    sound.playPop();
+    session = createFreshSession('Masa 04');
+    roomClient.connect(session.tableCode);
+    updateTopbarSession();
+    sessionModal.classList.add('hidden');
+    renderLobby();
+  };
+  sessionModalBody.querySelector('#btn-switch-m7').onclick = () => {
+    sound.playPop();
+    session = createFreshSession('Masa 07');
+    roomClient.connect(session.tableCode);
+    updateTopbarSession();
+    sessionModal.classList.add('hidden');
+    renderLobby();
+  };
+
+  const expBtn = sessionModalBody.querySelector('#btn-test-expire');
+  if (expBtn) {
+    expBtn.onclick = () => {
+      sound.playTabu();
+      session = expireCurrentSession();
+      updateTopbarSession();
+      sessionModal.classList.add('hidden');
+      renderExpiredGate();
+    };
+  }
+  const renBtn = sessionModalBody.querySelector('#btn-test-renew');
+  if (renBtn) {
+    renBtn.onclick = () => {
+      sound.playPop();
+      session = createFreshSession(session.tableCode || 'Masa 04');
+      roomClient.connect(session.tableCode);
+      updateTopbarSession();
+      sessionModal.classList.add('hidden');
+      renderLobby();
+    };
+  }
+}
+
+btnHome.onclick = () => {
+  sound.playPop();
+  renderLobby();
+};
+
+btnSoundToggle.onclick = () => {
+  const on = sound.toggle();
+  btnSoundToggle.setAttribute('aria-pressed', String(on));
+  btnSoundToggle.querySelector('.icon-sound-on').classList.toggle('hidden', !on);
+  btnSoundToggle.querySelector('.icon-sound-off').classList.toggle('hidden', on);
+};
+
+btnSessionInfo.onclick = openSessionModal;
+btnCloseModal.onclick = () => {
+  sound.playPop();
+  sessionModal.classList.add('hidden');
+};
+sessionModal.onclick = (e) => {
+  if (e.target === sessionModal) {
+    sessionModal.classList.add('hidden');
+  }
+};
+
+setInterval(() => {
+  updateTopbarSession();
+  if (!isSessionActive(session) && !mainEl.querySelector('.expired-screen')) {
+    renderExpiredGate();
+  }
+}, 30000);
+
+updateTopbarSession();
+renderLobby();

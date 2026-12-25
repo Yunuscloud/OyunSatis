@@ -1,0 +1,10 @@
+{
+  "name": "masaoyun",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Kafeler için QR ile açılan, uygulama gerektirmeyen tarayıcı masa oyunları platformu",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js"
+  }
+}
