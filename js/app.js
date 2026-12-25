@@ -48,7 +48,9 @@ roomClient.subscribe(() => {
     const countBadge = document.getElementById('lobby-room-count');
     if (countBadge) {
       const n = roomClient.roomState.players?.length || 0;
-      countBadge.textContent = n > 0 ? `${n} kişi odada` : 'Oda boş';
+      const leader = roomClient.roomState.leaderboard?.[0];
+      const base = n > 0 ? `${n} kişi odada` : 'Oda boş';
+      countBadge.textContent = leader ? `${base} · Lider: ${leader.name}` : base;
     }
   }
 });
@@ -115,7 +117,7 @@ function renderExpiredGate() {
         Devam etmek için masanızdaki QR kodu yeniden okutun.
       </p>
       <button id="btn-demo-rescan" class="btn btn-coral btn-lg" type="button">
-        Demo: QR Kodu Yeniden Okut
+        Yeni Oturum Aç
       </button>
     </div>
   `;
@@ -144,14 +146,16 @@ function renderLobby() {
   });
 
   const liveCount = roomClient.roomState.players?.length || 0;
+  const topLeader = roomClient.roomState.leaderboard?.[0];
+  const roomStatusText = `${liveCount > 0 ? `${liveCount} kişi odada` : 'Oda boş'}${topLeader ? ` · Lider: ${topLeader.name}` : ''}`;
 
   mainEl.innerHTML = `
     <div class="view-enter">
-      <!-- Slim, calm Table Room bar (no bloated promo banners!) -->
+      <!-- Slim, calm Table Room bar -->
       <section class="room-strip" aria-label="Masa Odası">
         <div class="room-strip-info">
-          <div class="room-strip-title">${session.tableCode} · Çoklu Telefon Odası</div>
-          <span id="lobby-room-count" class="room-live-dot">${liveCount > 0 ? `${liveCount} kişi odada` : 'Oda boş'}</span>
+          <div class="room-strip-title">${session.tableCode} · Masa Odası</div>
+          <span id="lobby-room-count" class="room-live-dot">${roomStatusText}</span>
         </div>
         <div class="room-strip-actions">
           <button id="btn-open-host" class="btn btn-cobalt btn-sm" type="button">Oda Kur</button>
@@ -286,11 +290,11 @@ function openSessionModal() {
       </div>
       ${active ? `
         <button id="btn-test-expire" class="btn btn-berry btn-block" type="button">
-          Demo: Süresi Dolmuş Linki Test Et
+          Oturumu Sonlandır
         </button>
       ` : `
         <button id="btn-test-renew" class="btn btn-sage btn-block" type="button">
-          Demo: Yeni QR Okut
+          Yeni Oturum Aç
         </button>
       `}
     </div>

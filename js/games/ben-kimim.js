@@ -133,7 +133,7 @@ export function mountBenKimim(container, onExit) {
             </div>
 
             <button id="btn-bk-start" class="btn btn-sage btn-lg btn-block" type="button">
-              Başla (3 sn Hazırlık)
+              Başla
             </button>
           </div>
         </div>
@@ -177,7 +177,7 @@ export function mountBenKimim(container, onExit) {
 
           <div class="two-col">
             <button id="btn-bk-pass" class="btn btn-honey btn-lg" type="button">Pas</button>
-            <button id="btn-bk-ok" class="btn btn-sage btn-lg" type="button">Bildim (+1)</button>
+            <button id="btn-bk-ok" class="btn btn-sage btn-lg" type="button">Bildim</button>
           </div>
         </div>
       `;

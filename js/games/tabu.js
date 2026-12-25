@@ -179,8 +179,8 @@ export function mountTabu(container, onExit) {
             <div>
               <span class="field-label">Tabu Cezası</span>
               <div class="two-col">
-                <button type="button" class="seg-btn ${state.tabuPenalty === 1 ? 'active' : ''}" data-pen="1">Klasik (-1)</button>
-                <button type="button" class="seg-btn ${state.tabuPenalty === 0 ? 'active' : ''}" data-pen="0">Cezasız (0)</button>
+                <button type="button" class="seg-btn ${state.tabuPenalty === 1 ? 'active' : ''}" data-pen="1">-1 Ceza</button>
+                <button type="button" class="seg-btn ${state.tabuPenalty === 0 ? 'active' : ''}" data-pen="0">Cezasız</button>
               </div>
             </div>
 
@@ -243,7 +243,7 @@ export function mountTabu(container, onExit) {
               Anlatıcı telefonu alsın, rakip takımdan biri yasaklı kelimeleri kontrol etsin.
             </p>
             <button id="btn-go-round" class="btn btn-sage btn-lg btn-block" type="button">
-              Turu Başlat (${state.duration} sn)
+              Turu Başlat
             </button>
           </div>
         </div>
@@ -277,11 +277,11 @@ export function mountTabu(container, onExit) {
             </div>
 
             <div class="tabu-controls">
-              <button id="btn-tabu-fail" class="btn btn-berry" type="button">Tabu (${state.tabuPenalty ? '-1' : '0'})</button>
+              <button id="btn-tabu-fail" class="btn btn-berry" type="button">Tabu</button>
               <button id="btn-tabu-pass" class="btn btn-honey" type="button" ${state.passesLeft <= 0 ? 'disabled' : ''}>
-                Pas (${state.passesLeft})
+                Pas · ${state.passesLeft}
               </button>
-              <button id="btn-tabu-ok" class="btn btn-sage" type="button">Doğru (+1)</button>
+              <button id="btn-tabu-ok" class="btn btn-sage" type="button">Doğru</button>
             </div>
 
             <div style="text-align:center; margin-top:12px;">

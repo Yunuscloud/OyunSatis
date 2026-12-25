@@ -558,6 +558,8 @@ html, body {
   align-items: center;
   gap: 6px;
   padding: 9px 14px;
+  white-space: nowrap;
+  flex-shrink: 0;
   border-radius: 14px;
   background: var(--cream-btn);
   border: 2px solid var(--border-warm);
@@ -3054,7 +3056,7 @@ html, body {
 }
 
 .hand-live-stage {
-  height: 126px;
+  height: 148px;
   background: radial-gradient(circle at 50% 55%, #347F62 0%, #235943 100%);
   border: 3px solid #6B472B;
   border-radius: 16px;
@@ -3065,8 +3067,8 @@ html, body {
 }
 
 .hand-live-preview-svg {
-  width: 96px;
-  height: 112px;
+  width: 108px;
+  height: 126px;
   filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.35));
 }
 
@@ -3247,3 +3249,178 @@ html, body {
 
 .disc-dot.p1 { background: var(--coral); }
 .disc-dot.p2 { background: var(--honey); }
+
+
+/* ==========================================================================
+   V11 Additions: Table Leaderboard, Expanded Hand Stage & Quick Reactions
+   ========================================================================== */
+
+.table-lb-card {
+  background: var(--bg-table);
+  border: 2px solid var(--border-warm);
+  border-radius: 18px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.table-lb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.table-lb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.table-lb-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #FFFDF8;
+  border: 1.5px solid var(--border-warm);
+  font-size: 0.86rem;
+  font-weight: 700;
+}
+
+.table-lb-row.top-rank {
+  border-color: var(--honey);
+  background: var(--honey-soft);
+}
+
+.table-lb-pos {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bg-table);
+  color: var(--ink-primary);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.table-lb-row.top-rank .table-lb-pos {
+  background: var(--honey);
+  color: #422B02;
+}
+
+.table-lb-name {
+  color: var(--ink-primary);
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.table-lb-stat {
+  color: var(--ink-secondary);
+  font-size: 0.78rem;
+}
+
+.table-lb-pts {
+  font-family: var(--font-display);
+  color: var(--coral-lip);
+  font-size: 0.9rem;
+}
+
+/* Understated Quick Tabletop Reactions */
+.table-react-slot {
+  position: absolute;
+  top: 52px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 25;
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+  width: max-content;
+  max-width: calc(100% - 24px);
+}
+
+.table-react-bubble {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 29, 23, 0.9);
+  border: 1.5px solid rgba(224, 182, 84, 0.7);
+  color: #FAF6ED;
+  font-size: 0.84rem;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  animation: reactFadeSlide 2.35s ease forwards;
+}
+
+.table-react-bubble.light {
+  background: var(--ink-primary);
+  border-color: var(--honey);
+  color: #FFFDF8;
+}
+
+.react-sender {
+  color: #E5C16A;
+  font-weight: 800;
+  margin-right: 4px;
+}
+
+@keyframes reactFadeSlide {
+  0% { opacity: 0; transform: translateY(10px) scale(0.95); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  82% { opacity: 1; transform: translateY(-2px) scale(1); }
+  100% { opacity: 0; transform: translateY(-10px) scale(0.97); }
+}
+
+.quick-react-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+  position: relative;
+  z-index: 12;
+}
+
+.felt-react-bar {
+  margin-top: 22px;
+}
+
+.quick-react-pill {
+  padding: 5px 11px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 253, 248, 0.2);
+  background: rgba(14, 38, 29, 0.62);
+  color: #DCEEE5;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 0.78rem;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.quick-react-pill:hover {
+  background: rgba(255, 253, 248, 0.14);
+  border-color: rgba(224, 182, 84, 0.6);
+}
+
+.quick-react-pill:active {
+  transform: scale(0.94);
+}
+
+.quick-react-pill.light {
+  background: var(--bg-table);
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.quick-react-pill.light:hover {
+  background: var(--honey-soft);
+  border-color: var(--honey);
+}

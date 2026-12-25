@@ -9,6 +9,7 @@ import {
 import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
 
 const STYLE_KEY = 'masaoyun_pisti_style_v1';
+const PISTI_REACTIONS = ['İyi hamle', 'Şans', 'Belliydi', 'Eyvah', 'Tebrikler'];
 
 export function mountPisti(container, onExit) {
   let selectedCardId = null;
@@ -17,6 +18,7 @@ export function mountPisti(container, onExit) {
   let lastDealId = 0;
   let lastRedealId = 0;
   let errorMsg = '';
+  let reactionTimers = [];
 
   // Opening / mid-hand staggered dealing choreography
   let dealSeq = null;
@@ -219,6 +221,21 @@ export function mountPisti(container, onExit) {
   }
 
   const unsub = roomClient.subscribe(handleIncomingRoom);
+  const unsubReact = roomClient.subscribeReactions((reaction) => {
+    const slot = container.querySelector('#pisti-reaction-toast-slot');
+    if (!slot) return;
+    if (reaction.playerId !== roomClient.playerId) sound.playPop();
+    const isMine = reaction.playerId === roomClient.playerId;
+    const bubble = document.createElement('div');
+    bubble.className = `table-react-bubble ${isMine ? 'from-me' : 'from-opp'}`;
+    bubble.innerHTML = `<span class="react-sender">${escapeHtml(reaction.name)}</span> ${escapeHtml(reaction.text)}`;
+    slot.innerHTML = '';
+    slot.appendChild(bubble);
+    const t = setTimeout(() => {
+      if (bubble.parentNode === slot) bubble.remove();
+    }, 2400);
+    reactionTimers.push(t);
+  });
 
   async function playCard(cardId, asBluff = false) {
     errorMsg = '';
@@ -420,6 +437,7 @@ export function mountPisti(container, onExit) {
 
         <div class="pisti-felt-table ${tableShakeClass}">
           ${renderFxOverlay()}
+          <div id="pisti-reaction-toast-slot" class="table-react-slot" aria-live="polite"></div>
 
           <!-- Minimal Top Bar: Turn indicator + Clean Sakin / Sert toggle -->
           <div class="pisti-top-minimal">
@@ -549,9 +567,15 @@ export function mountPisti(container, onExit) {
           ${isMyTurn && canBluffNow && selectedCardId ? `
             <div class="two-col">
               <button id="btn-play-normal" class="btn btn-sage" type="button">At</button>
-              <button id="btn-play-bluff" class="btn btn-berry" type="button">Kapalı Pişti (Blöf)</button>
+              <button id="btn-play-bluff" class="btn btn-berry" type="button">Blöf At</button>
             </div>
           ` : ''}
+
+          <div class="quick-react-bar felt-react-bar" role="group" aria-label="Hızlı tepkiler">
+            ${PISTI_REACTIONS.map(txt => `
+              <button type="button" class="quick-react-pill" data-react="${escapeHtml(txt)}">${escapeHtml(txt)}</button>
+            `).join('')}
+          </div>
         </div>
       </div>
     `;
@@ -601,6 +625,13 @@ export function mountPisti(container, onExit) {
     if (acceptBtn) acceptBtn.onclick = () => decideBluff('accept');
     const openBtn = container.querySelector('#btn-bluff-open');
     if (openBtn) openBtn.onclick = () => decideBluff('challenge');
+
+    container.querySelectorAll('[data-react]').forEach(btn => {
+      btn.onclick = () => {
+        sound.playPop();
+        roomClient.sendReaction(btn.dataset.react);
+      };
+    });
   }
 
   if (roomClient.roomState?.game?.type === 'pisti') {
@@ -612,6 +643,8 @@ export function mountPisti(container, onExit) {
   return () => {
     clearFxTimers();
     clearDealTimers();
+    for (const t of reactionTimers) clearTimeout(t);
     unsub();
+    unsubReact();
   };
 }

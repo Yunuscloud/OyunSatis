@@ -26,6 +26,7 @@ export function mountTrivia(container, onExit, options = {}) {
   };
 
   let unsub = null;
+  let reportedMatchId = '';
 
   function clearTimer() {
     if (state.timerId) {
@@ -111,6 +112,16 @@ export function mountTrivia(container, onExit, options = {}) {
       clearTimer();
       sound.playFanfare();
       burstConfetti();
+      if (g.matchId && reportedMatchId !== g.matchId && roomClient.playerId === g.hostId) {
+        reportedMatchId = g.matchId;
+        const players = room.players || [];
+        const maxScore = Math.max(0, ...players.map(p => g.scores?.[p.id] || 0));
+        const entries = players.map(p => {
+          const pts = g.scores?.[p.id] || 0;
+          return { id: p.id, name: p.name, won: maxScore > 0 && pts === maxScore, points: pts };
+        });
+        roomClient.reportScore(g.matchId, entries).catch(() => {});
+      }
     } else if (state.phase === 'playing' && (prevQIndex !== state.qIndex || !state.timerId)) {
       startLiveCountdown();
     }
@@ -249,7 +260,7 @@ export function mountTrivia(container, onExit, options = {}) {
             </div>
 
             <div>
-              <span class="field-label">Soru Başına Süre (Bitince Otomatik Geçer)</span>
+              <span class="field-label">Soru Süresi</span>
               <div class="segmented-wrap">
                 ${[10, 15, 20, 30].map(s => `
                   <button type="button" class="seg-btn ${state.secondsPerQ === s ? 'active' : ''}" data-sec="${s}">${s} sn</button>
@@ -295,10 +306,6 @@ export function mountTrivia(container, onExit, options = {}) {
             <h3 style="margin:6px 0 0; font-family:var(--font-display); font-size:1.35rem; line-height:1.3;">
               ${escapeHtml(q.q)}
             </h3>
-
-            <p style="margin:0; font-size:0.84rem; font-weight:700; color:var(--ink-muted);">
-              Doğru ve yanlış cevaplar tüm sorular bitince en sonda açıklanır!
-            </p>
 
             <div class="trivia-options">
               ${q.opts.map((opt, idx) => `
@@ -367,14 +374,14 @@ export function mountTrivia(container, onExit, options = {}) {
             `}
 
             <div style="text-align:left;">
-              <span class="field-label">Cevap Karnen (Doğru / Yanlış / Boş)</span>
+              <span class="field-label">Cevap Özeti</span>
               <div class="review-list">
                 ${reviewRows.map((r, i) => `
                   <div class="review-item ${r.isEmpty ? 'empty' : r.isCorrect ? 'ok' : 'bad'}">
                     <div style="font-weight:800; margin-bottom:4px;">${i + 1}. ${escapeHtml(r.q.q)}</div>
                     <div>
-                      Senin Cevabın: <strong>${r.isEmpty ? 'Boş (Süre Doldu)' : escapeHtml(r.q.opts[r.chosen])}</strong>
-                      ${!r.isCorrect ? `<br/>Doğru Cevap: <strong>${escapeHtml(r.q.opts[r.q.ans])}</strong>` : ' (Doğru)'}
+                      Cevabın: <strong>${r.isEmpty ? 'Boş' : escapeHtml(r.q.opts[r.chosen])}</strong>
+                      ${!r.isCorrect ? `<br/>Doğru: <strong>${escapeHtml(r.q.opts[r.q.ans])}</strong>` : ' · Doğru'}
                     </div>
                   </div>
                 `).join('')}

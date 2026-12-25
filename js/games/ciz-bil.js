@@ -113,6 +113,7 @@ export function mountCizBil(container, onExit) {
   let unsub = null;
   let liveTimerId = null;
   let mountedLiveKey = '';
+  let reportedMatchId = '';
 
   function clearTimers() {
     if (liveTimerId) {
@@ -262,6 +263,15 @@ export function mountCizBil(container, onExit) {
       sound.playFanfare();
       burstConfetti();
       await roomClient.pushGameState({ ...g, stage: 'finalRank' });
+      if (g.matchId && reportedMatchId !== g.matchId) {
+        reportedMatchId = g.matchId;
+        const maxScore = Math.max(0, ...players.map(p => g.scores?.[p.id] || 0));
+        const entries = players.map(p => {
+          const pts = g.scores?.[p.id] || 0;
+          return { id: p.id, name: p.name, won: maxScore > 0 && pts === maxScore, points: pts };
+        });
+        await roomClient.reportScore(g.matchId, entries);
+      }
       return;
     }
 

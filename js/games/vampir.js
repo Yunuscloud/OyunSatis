@@ -160,7 +160,7 @@ export function mountVampir(container, onExit) {
               <span class="field-label">Vampir Sayısı</span>
               <div class="two-col">
                 <button type="button" class="seg-btn ${state.vampireCount === 1 ? 'active' : ''}" data-vc="1">1 Vampir</button>
-                <button type="button" class="seg-btn ${state.vampireCount === 2 ? 'active' : ''}" data-vc="2" ${canTwoVamp ? '' : 'disabled'}>2 Vampir (7+ kişi)</button>
+                <button type="button" class="seg-btn ${state.vampireCount === 2 ? 'active' : ''}" data-vc="2" ${canTwoVamp ? '' : 'disabled'}>2 Vampir</button>
               </div>
             </div>
 
@@ -320,7 +320,7 @@ export function mountVampir(container, onExit) {
           sound.playFlip();
           const idx = Number(btn.dataset.det);
           const isVamp = state.roles[idx] === 'vampir';
-          state.detectiveResult = `${state.players[idx]} — ${isVamp ? 'VAMPİR' : 'Masum (Vampir Değil)'}`;
+          state.detectiveResult = `${state.players[idx]} — ${isVamp ? 'VAMPİR' : 'Masum'}`;
           render();
         };
       });

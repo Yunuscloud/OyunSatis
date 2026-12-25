@@ -17,8 +17,16 @@ const MIME = {
   '.ico': 'image/x-icon',
 };
 
+const DEFAULT_HAND = {
+  gender: 'm',
+  skin: 'bugday',
+  sleeve: 'antrasit',
+  accessory: 'none',
+  polish: 'none',
+  nailLength: 'kisa',
+};
+
 // In-memory table-isolated live rooms (zero cost, zero dependencies)
-// Keyed by normalized tableId (e.g. "MASA-04")
 const rooms = new Map();
 
 function normalizeTableId(raw) {
@@ -29,6 +37,19 @@ function normalizeTableId(raw) {
     .slice(0, 24) || 'MASA-04';
 }
 
+function sanitizeHandConfig(raw) {
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  const gender = obj.gender === 'f' ? 'f' : 'm';
+  return {
+    gender,
+    skin: String(obj.skin || 'bugday').slice(0, 12),
+    sleeve: String(obj.sleeve || (gender === 'f' ? 'bordo' : 'antrasit')).slice(0, 12),
+    accessory: String(obj.accessory || 'none').slice(0, 12),
+    polish: gender === 'f' ? String(obj.polish || 'none').slice(0, 12) : 'none',
+    nailLength: gender === 'f' && obj.nailLength === 'uzun' ? 'uzun' : 'kisa',
+  };
+}
+
 function getRoom(tableId) {
   const id = normalizeTableId(tableId);
   if (!rooms.has(id)) {
@@ -37,10 +58,55 @@ function getRoom(tableId) {
       players: [], // { id, name, handConfig, joinedAt }
       clients: new Set(), // { res, playerId }
       disconnectTimers: new Map(), // playerId -> timeoutId
+      leaderboard: new Map(), // playerKey -> { id, name, wins, points, games }
+      recordedMatches: new Set(),
+      lastReactByPlayer: new Map(),
       game: null,
     });
   }
   return rooms.get(id);
+}
+
+function recordLeaderboardEntries(room, matchId, entries) {
+  const key = String(matchId || '').slice(0, 64);
+  if (key && room.recordedMatches.has(key)) return false;
+  if (key) room.recordedMatches.add(key);
+
+  for (const e of entries) {
+    if (!e || !e.name) continue;
+    const pid = String(e.id || e.name).slice(0, 40);
+    const cur = room.leaderboard.get(pid) || {
+      id: pid,
+      name: String(e.name).slice(0, 18),
+      wins: 0,
+      points: 0,
+      games: 0,
+    };
+    cur.name = String(e.name).slice(0, 18);
+    cur.wins += e.won ? 1 : 0;
+    cur.points += Math.max(0, Math.round(Number(e.points) || 0));
+    cur.games += 1;
+    room.leaderboard.set(pid, cur);
+  }
+  return true;
+}
+
+function maybeRecordPistiVictory(room) {
+  const g = room.game;
+  if (!g || g.type !== 'pisti' || g.phase !== 'matchOver' || g.winnerSide === null) return;
+  const entries = g.seated.map(p => ({
+    id: p.id,
+    name: p.name,
+    won: p.teamIdx === g.winnerSide,
+    points: g.sides[p.teamIdx]?.score || 0,
+  }));
+  recordLeaderboardEntries(room, g.matchId, entries);
+}
+
+function serializeLeaderboard(room) {
+  return Array.from(room.leaderboard.values())
+    .sort((a, b) => (b.wins - a.wins) || (b.points - a.points) || a.name.localeCompare(b.name, 'tr'))
+    .slice(0, 10);
 }
 
 function cancelPlayerDisconnect(room, playerId) {
@@ -77,7 +143,12 @@ function serializeRoom(room, viewerPlayerId = '') {
     : room.game;
   return {
     id: room.id,
-    players: room.players.map(p => ({ id: p.id, name: p.name, handConfig: p.handConfig || { gender: 'm', skin: 'bugday', polish: 'none' } })),
+    players: room.players.map(p => ({
+      id: p.id,
+      name: p.name,
+      handConfig: p.handConfig || DEFAULT_HAND,
+    })),
+    leaderboard: serializeLeaderboard(room),
     game: serializedGame,
     serverTime: Date.now(),
   };
@@ -87,6 +158,17 @@ function broadcastRoom(room) {
   for (const client of room.clients) {
     try {
       const payload = `data: ${JSON.stringify(serializeRoom(room, client.playerId))}\n\n`;
+      client.res.write(payload);
+    } catch (_) {
+      room.clients.delete(client);
+    }
+  }
+}
+
+function broadcastReaction(room, reaction) {
+  const payload = `event: reaction\ndata: ${JSON.stringify(reaction)}\n\n`;
+  for (const client of room.clients) {
+    try {
       client.res.write(payload);
     } catch (_) {
       room.clients.delete(client);
@@ -127,7 +209,7 @@ const server = http.createServer(async (req, res) => {
   const pathname = urlObj.pathname;
 
   // --- API: Table-Isolated Live Rooms ---
-  const roomMatch = pathname.match(/^\/api\/rooms\/([^/]+)\/(stream|join|leave|state|pisti)$/);
+  const roomMatch = pathname.match(/^\/api\/rooms\/([^/]+)\/(stream|join|leave|state|pisti|score|react)$/);
   if (roomMatch) {
     const tableId = decodeURIComponent(roomMatch[1]);
     const action = roomMatch[2];
@@ -168,12 +250,7 @@ const server = http.createServer(async (req, res) => {
         const body = await readJsonBody(req);
         const playerId = String(body.playerId || '').slice(0, 40) || `p_${Math.random().toString(36).slice(2, 9)}`;
         const name = String(body.name || 'Misafir').trim().slice(0, 18) || 'Misafir';
-        const rawHand = body.handConfig && typeof body.handConfig === 'object' ? body.handConfig : {};
-        const handConfig = {
-          gender: rawHand.gender === 'f' ? 'f' : 'm',
-          skin: String(rawHand.skin || 'bugday').slice(0, 12),
-          polish: String(rawHand.polish || 'none').slice(0, 12),
-        };
+        const handConfig = sanitizeHandConfig(body.handConfig);
 
         const existing = room.players.find(p => p.id === playerId);
         if (existing) {
@@ -182,8 +259,12 @@ const server = http.createServer(async (req, res) => {
         } else if (room.players.length < 10) {
           room.players.push({ id: playerId, name, handConfig, joinedAt: Date.now() });
         }
+        // Keep leaderboard display name synced if already present
+        const lbEntry = room.leaderboard.get(playerId);
+        if (lbEntry) lbEntry.name = name;
+
         broadcastRoom(room);
-        return sendJson(res, 200, { ok: true, playerId, room: serializeRoom(room) });
+        return sendJson(res, 200, { ok: true, playerId, room: serializeRoom(room, playerId) });
       } catch (err) {
         return sendJson(res, 400, { ok: false, error: err.message });
       }
@@ -222,6 +303,53 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    if (action === 'score' && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        if (body.reset) {
+          room.leaderboard.clear();
+          room.recordedMatches.clear();
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, body.playerId) });
+        }
+        const entries = Array.isArray(body.entries) ? body.entries : [];
+        const changed = recordLeaderboardEntries(room, body.matchId, entries);
+        if (changed) broadcastRoom(room);
+        return sendJson(res, 200, { ok: true, room: serializeRoom(room, body.playerId) });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (action === 'react' && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const playerId = String(body.playerId || '').slice(0, 40);
+        const text = String(body.text || '').trim().slice(0, 24);
+        if (!playerId || !text) {
+          return sendJson(res, 400, { ok: false, error: 'Geçersiz tepki.' });
+        }
+        const now = Date.now();
+        const prev = room.lastReactByPlayer.get(playerId) || 0;
+        if (now - prev < 800) {
+          return sendJson(res, 200, { ok: true, throttled: true });
+        }
+        room.lastReactByPlayer.set(playerId, now);
+        const player = room.players.find(p => p.id === playerId);
+        const reaction = {
+          id: `${now}_${Math.random().toString(36).slice(2, 6)}`,
+          playerId,
+          name: player?.name || String(body.name || 'Oyuncu').slice(0, 18),
+          text,
+          at: now,
+        };
+        broadcastReaction(room, reaction);
+        return sendJson(res, 200, { ok: true, reaction });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
     if (action === 'pisti' && req.method === 'POST') {
       try {
         const body = await readJsonBody(req);
@@ -230,7 +358,7 @@ const server = http.createServer(async (req, res) => {
 
         if (op === 'start') {
           if (room.players.length !== 2 && room.players.length !== 4) {
-            return sendJson(res, 400, { ok: false, error: 'Pişti yalnızca tam 2 veya tam 4 kişiyle başlatılabilir.' });
+            return sendJson(res, 400, { ok: false, error: 'Pişti yalnızca 2 veya 4 kişiyle başlatılabilir.' });
           }
           room.game = createPistiMatch({
             players: room.players,
@@ -247,6 +375,7 @@ const server = http.createServer(async (req, res) => {
           if (!result.ok) {
             return sendJson(res, 400, { ok: false, error: result.error });
           }
+          maybeRecordPistiVictory(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -256,6 +385,7 @@ const server = http.createServer(async (req, res) => {
           if (!result.ok) {
             return sendJson(res, 400, { ok: false, error: result.error });
           }
+          maybeRecordPistiVictory(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -271,7 +401,7 @@ const server = http.createServer(async (req, res) => {
 
         if (op === 'rematch') {
           if (room.players.length !== 2 && room.players.length !== 4) {
-            return sendJson(res, 400, { ok: false, error: 'Rövanş için tam 2 veya tam 4 oyuncu gerekli.' });
+            return sendJson(res, 400, { ok: false, error: 'Rövanş için 2 veya 4 oyuncu gerekli.' });
           }
           room.game = createPistiMatch({
             players: room.players,

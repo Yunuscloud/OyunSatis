@@ -2,8 +2,13 @@ import { sound, burstConfetti } from '../sound.js';
 import { roomClient } from '../room-client.js';
 import { escapeHtml, renderGameHeader, renderInlineGuide, bindHeaderActions } from '../ui-helpers.js';
 
+const DORTLU_REACTIONS = ['Gördüm', 'Güzel', 'Şans', 'Belliydi', 'Tebrikler'];
+
 export function mountDortlu(container, onExit, options = {}) {
   const isLiveRoom = Boolean(options.liveRoom);
+  let unsubReact = null;
+  let reactionTimers = [];
+  let reportedMatchKey = '';
 
   let state = {
     phase: isLiveRoom ? 'playing' : 'setup',
@@ -94,6 +99,21 @@ export function mountDortlu(container, onExit, options = {}) {
       }
       syncFromLive(room);
     });
+    unsubReact = roomClient.subscribeReactions((reaction) => {
+      const slot = container.querySelector('#dortlu-reaction-slot');
+      if (!slot) return;
+      if (reaction.playerId !== roomClient.playerId) sound.playPop();
+      const isMine = reaction.playerId === roomClient.playerId;
+      const bubble = document.createElement('div');
+      bubble.className = `table-react-bubble light ${isMine ? 'from-me' : 'from-opp'}`;
+      bubble.innerHTML = `<span class="react-sender">${escapeHtml(reaction.name)}</span> ${escapeHtml(reaction.text)}`;
+      slot.innerHTML = '';
+      slot.appendChild(bubble);
+      const t = setTimeout(() => {
+        if (bubble.parentNode === slot) bubble.remove();
+      }, 2400);
+      reactionTimers.push(t);
+    });
     if (roomClient.roomState?.game?.type === 'dortlu') {
       syncFromLive(roomClient.roomState);
     }
@@ -132,8 +152,11 @@ export function mountDortlu(container, onExit, options = {}) {
     const nextTurn = res.winner === 0 ? (state.turn === 1 ? 2 : 1) : state.turn;
 
     if (isLiveRoom) {
+      const g = roomClient.roomState.game;
+      const neededWins = Math.ceil((state.bestOf || 1) / 2);
+      const seriesEnded = score1 >= neededWins || score2 >= neededWins;
       await roomClient.pushGameState({
-        ...roomClient.roomState.game,
+        ...g,
         board: nextBoard,
         turn: nextTurn,
         winner: res.winner,
@@ -141,6 +164,14 @@ export function mountDortlu(container, onExit, options = {}) {
         score1,
         score2,
       });
+      if (seriesEnded && g.matchId && reportedMatchKey !== g.matchId) {
+        reportedMatchKey = g.matchId;
+        const p1Won = score1 >= neededWins;
+        await roomClient.reportScore(g.matchId, [
+          { id: state.p1Id, name: state.p1Name, won: p1Won, points: score1 * 10 },
+          { id: state.p2Id, name: state.p2Name, won: !p1Won, points: score2 * 10 },
+        ]);
+      }
     } else {
       state.board = nextBoard;
       state.turn = nextTurn;
@@ -186,11 +217,11 @@ export function mountDortlu(container, onExit, options = {}) {
           <div class="board-panel panel-stack">
             <div class="two-col">
               <div>
-                <label class="field-label" for="c4-p1">1. Oyuncu (Mercan)</label>
+                <label class="field-label" for="c4-p1">1. Oyuncu</label>
                 <input id="c4-p1" class="text-input" value="${escapeHtml(state.p1Name)}" maxlength="16" />
               </div>
               <div>
-                <label class="field-label" for="c4-p2">2. Oyuncu (Bal Sarısı)</label>
+                <label class="field-label" for="c4-p2">2. Oyuncu</label>
                 <input id="c4-p2" class="text-input" value="${escapeHtml(state.p2Name)}" maxlength="16" />
               </div>
             </div>
@@ -198,8 +229,8 @@ export function mountDortlu(container, onExit, options = {}) {
             <div>
               <span class="field-label">Tahta Boyutu</span>
               <div class="two-col">
-                <button type="button" class="seg-btn ${state.cols === 7 ? 'active' : ''}" data-size="7x6">Klasik (7×6)</button>
-                <button type="button" class="seg-btn ${state.cols === 6 ? 'active' : ''}" data-size="6x5">Hızlı (6×5)</button>
+                <button type="button" class="seg-btn ${state.cols === 7 ? 'active' : ''}" data-size="7x6">7×6</button>
+                <button type="button" class="seg-btn ${state.cols === 6 ? 'active' : ''}" data-size="6x5">6×5</button>
               </div>
             </div>
 
@@ -262,13 +293,14 @@ export function mountDortlu(container, onExit, options = {}) {
           </div>
         </div>
 
-        <div class="board-panel" style="text-align:center; padding:16px;">
+        <div class="board-panel" style="position:relative; text-align:center; padding:16px;">
+          ${isLiveRoom ? `<div id="dortlu-reaction-slot" class="table-react-slot" aria-live="polite"></div>` : ''}
           ${state.winner === 0 ? `
             <p style="margin:0 0 8px; font-weight:800; color:var(--ink-secondary);">
-              Sıra: <strong>${escapeHtml(turnName)}</strong> ${isLiveRoom ? (isMyTurn ? '(Senin Sıran!)' : '(Bekleniyor...)') : ''}
+              ${isLiveRoom ? (isMyTurn ? 'Sıra sende' : `Sıra: ${escapeHtml(turnName)}`) : `Sıra: ${escapeHtml(turnName)}`}
             </p>
           ` : state.winner === 3 ? `
-            <h3 style="margin:0 0 8px; font-family:var(--font-display); color:var(--cobalt-lip);">Berabere!</h3>
+            <h3 style="margin:0 0 8px; font-family:var(--font-display); color:var(--cobalt-lip);">Berabere</h3>
           ` : `
             <h3 style="margin:0 0 8px; font-family:var(--font-display); color:var(--coral-lip);">
               ${escapeHtml(state.winner === 1 ? state.p1Name : state.p2Name)} ${seriesOver ? 'Seriyi Kazandı' : 'Turu Kazandı'}
@@ -286,8 +318,16 @@ export function mountDortlu(container, onExit, options = {}) {
             `).join('')).join('')}
           </div>
 
+          ${isLiveRoom ? `
+            <div class="quick-react-bar light-react-bar" role="group" aria-label="Hızlı tepkiler">
+              ${DORTLU_REACTIONS.map(txt => `
+                <button type="button" class="quick-react-pill light" data-dreact="${escapeHtml(txt)}">${escapeHtml(txt)}</button>
+              `).join('')}
+            </div>
+          ` : ''}
+
           ${state.winner !== 0 ? `
-            <div class="two-col">
+            <div class="two-col" style="margin-top:10px;">
               <button id="btn-c4-next" class="btn btn-sage btn-lg" type="button">${seriesOver ? 'Yeni Seri' : 'Sonraki Tur'}</button>
               <button id="btn-c4-exit" class="btn btn-cream btn-lg" type="button">${isLiveRoom ? 'Odaya Dön' : 'Ayarlar'}</button>
             </div>
@@ -302,6 +342,13 @@ export function mountDortlu(container, onExit, options = {}) {
       btn.onclick = () => dropInCol(Number(btn.dataset.col));
     });
 
+    container.querySelectorAll('[data-dreact]').forEach(btn => {
+      btn.onclick = () => {
+        sound.playPop();
+        roomClient.sendReaction(btn.dataset.dreact);
+      };
+    });
+
     const nextBtn = container.querySelector('#btn-c4-next');
     if (nextBtn) {
       nextBtn.onclick = async () => {
@@ -309,6 +356,7 @@ export function mountDortlu(container, onExit, options = {}) {
           if (isLiveRoom) {
             await roomClient.pushGameState({
               ...roomClient.roomState.game,
+              matchId: `c4_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
               score1: 0, score2: 0,
               board: makeEmptyBoard(state.rows, state.cols),
               winner: 0, winCells: [], turn: 1,
@@ -340,6 +388,8 @@ export function mountDortlu(container, onExit, options = {}) {
 
   render();
   return () => {
+    for (const t of reactionTimers) clearTimeout(t);
     if (unsub) unsub();
+    if (unsubReact) unsubReact();
   };
 }

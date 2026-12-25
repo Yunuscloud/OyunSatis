@@ -1,6 +1,6 @@
-// MasaOyun — Canlı El Özelleştirici (Standart Erkek / Kadın Eli, 5 Ten Rengi, Oje Seçimi)
+// MasaOyun — Canlı El Özelleştirici (Erkek/Kadın, Ten Rengi, Kıyafet, Aksesuar, Tırnak & Oje)
 
-const HAND_CFG_KEY = 'masaoyun_hand_cfg_v2';
+const HAND_CFG_KEY = 'masaoyun_hand_cfg_v3';
 
 export const SKIN_TONES = [
   { id: 'acik', label: 'Açık', skin: '#F3CCB0', shadow: '#D3A382', nail: '#F8DEC9' },
@@ -8,6 +8,23 @@ export const SKIN_TONES = [
   { id: 'bronz', label: 'Bronz', skin: '#C18960', shadow: '#9B653F', nail: '#D4A582' },
   { id: 'esmer', label: 'Esmer', skin: '#986340', shadow: '#744628', nail: '#B38262' },
   { id: 'koyu', label: 'Koyu', skin: '#5C3824', shadow: '#3D2213', nail: '#7C5742' },
+];
+
+export const SLEEVE_COLORS = [
+  { id: 'antrasit', label: 'Antrasit', hex: '#2C3540' },
+  { id: 'siyah', label: 'Siyah', hex: '#1B1C20' },
+  { id: 'lacivert', label: 'Lacivert', hex: '#1E3554' },
+  { id: 'bordo', label: 'Bordo', hex: '#63222E' },
+  { id: 'zeytin', label: 'Zeytin', hex: '#34493C' },
+  { id: 'krem', label: 'Krem', hex: '#D8CCB8' },
+];
+
+export const ACCESSORIES = [
+  { id: 'none', label: 'Yok' },
+  { id: 'watch', label: 'Saat' },
+  { id: 'leather', label: 'Deri' },
+  { id: 'bracelet', label: 'Bileklik' },
+  { id: 'ring', label: 'Yüzük' },
 ];
 
 export const NAIL_POLISHES = [
@@ -25,13 +42,16 @@ export function normalizeHandConfig(raw) {
   const obj = (raw && typeof raw === 'object') ? raw : {};
   const gender = obj.gender === 'f' ? 'f' : 'm';
   const skin = SKIN_TONES.some(s => s.id === obj.skin) ? obj.skin : 'bugday';
+  const sleeve = SLEEVE_COLORS.some(s => s.id === obj.sleeve) ? obj.sleeve : (gender === 'f' ? 'bordo' : 'antrasit');
+  const accessory = ACCESSORIES.some(a => a.id === obj.accessory) ? obj.accessory : 'none';
   const polish = gender === 'f' && NAIL_POLISHES.some(p => p.id === obj.polish) ? obj.polish : 'none';
-  return { gender, skin, polish };
+  const nailLength = gender === 'f' && obj.nailLength === 'uzun' ? 'uzun' : 'kisa';
+  return { gender, skin, sleeve, accessory, polish, nailLength };
 }
 
 export function getSavedHandConfig() {
   try {
-    const parsed = JSON.parse(localStorage.getItem(HAND_CFG_KEY) || 'null');
+    const parsed = JSON.parse(localStorage.getItem(HAND_CFG_KEY) || localStorage.getItem('masaoyun_hand_cfg_v2') || 'null');
     return normalizeHandConfig(parsed);
   } catch (_) {
     return normalizeHandConfig(null);
@@ -48,16 +68,77 @@ function resolveVisuals(rawCfg) {
   const cfg = normalizeHandConfig(rawCfg);
   const tone = SKIN_TONES.find(s => s.id === cfg.skin) || SKIN_TONES[1];
   const pol = NAIL_POLISHES.find(p => p.id === cfg.polish) || NAIL_POLISHES[0];
+  const slv = SLEEVE_COLORS.find(s => s.id === cfg.sleeve) || SLEEVE_COLORS[0];
   const isFemale = cfg.gender === 'f';
   const hasPolish = isFemale && Boolean(pol.hex);
+  const isLongNail = isFemale && cfg.nailLength === 'uzun';
   return {
     isFemale,
     skin: tone.skin,
     skinShadow: tone.shadow,
     nail: hasPolish ? pol.hex : tone.nail,
     hasPolish,
-    sleeve: isFemale ? '#3A2E39' : '#2C3540',
+    isLongNail,
+    sleeve: slv.hex,
+    accessory: cfg.accessory,
   };
+}
+
+function renderWristAccessoryHolding(acc) {
+  if (acc === 'watch') {
+    return `
+      <rect x="27" y="88" width="70" height="10" rx="3.5" transform="rotate(6 62 93)" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.4"/>
+      <circle cx="60" cy="93" r="10.5" fill="#1C2229" stroke="#D2DAE2" stroke-width="2.2"/>
+      <line x1="60" y1="93" x2="60" y2="87" stroke="#F7F3EA" stroke-width="1.5" stroke-linecap="round"/>
+      <line x1="60" y1="93" x2="65" y2="95" stroke="#D9B77A" stroke-width="1.4" stroke-linecap="round"/>
+    `;
+  }
+  if (acc === 'leather') {
+    return `
+      <rect x="28" y="89" width="68" height="9" rx="4" transform="rotate(6 62 93)" fill="#4D2F1C" stroke="#2D1A0E" stroke-width="1.5"/>
+      <rect x="56" y="88.5" width="9" height="10" rx="2" transform="rotate(6 60 93)" fill="#C9A255" stroke="#6E521C" stroke-width="1.2"/>
+    `;
+  }
+  if (acc === 'bracelet') {
+    return `
+      <rect x="29" y="90" width="66" height="6.5" rx="3.2" transform="rotate(6 62 93)" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.4"/>
+      <circle cx="62" cy="93.5" r="3.4" fill="#F4DC9C" stroke="#8C6B27" stroke-width="1"/>
+    `;
+  }
+  return '';
+}
+
+function renderActionAccessory(v, fw) {
+  if (v.accessory === 'watch') {
+    return `
+      <rect x="46" y="123" width="62" height="11" rx="3.5" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.5"/>
+      <circle cx="77" cy="128.5" r="11.5" fill="#1A2027" stroke="#DCE3EA" stroke-width="2.3"/>
+      <line x1="77" y1="128.5" x2="77" y2="121.5" stroke="#FAF6ED" stroke-width="1.6" stroke-linecap="round"/>
+      <line x1="77" y1="128.5" x2="83" y2="130.5" stroke="#D9B77A" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="77" cy="128.5" r="1.5" fill="#E0B654"/>
+    `;
+  }
+  if (v.accessory === 'leather') {
+    return `
+      <rect x="47" y="124" width="60" height="9.5" rx="4" fill="#4D2F1C" stroke="#2B190D" stroke-width="1.5"/>
+      <line x1="53" y1="128.8" x2="101" y2="128.8" stroke="#6F472D" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <rect x="72" y="123.5" width="10" height="10.5" rx="2" fill="#C9A255" stroke="#6E521C" stroke-width="1.2"/>
+    `;
+  }
+  if (v.accessory === 'bracelet') {
+    return `
+      <rect x="47" y="126" width="60" height="7" rx="3.5" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.4"/>
+      <circle cx="77" cy="129.5" r="3.6" fill="#F5DF9F" stroke="#8C6B27" stroke-width="1.1"/>
+    `;
+  }
+  if (v.accessory === 'ring') {
+    const rx = 85.2;
+    return `
+      <rect x="${rx}" y="53" width="${fw + 1.6}" height="5.8" rx="2.6" fill="#D8B35D" stroke="#876620" stroke-width="1.2"/>
+      ${v.isFemale ? `<circle cx="${rx + (fw + 1.6) / 2}" cy="55.8" r="2.7" fill="#FAF6ED" stroke="#876620" stroke-width="0.9"/>` : ''}
+    `;
+  }
+  return '';
 }
 
 // Left cradling hand behind & thumb-over your fanned cards
@@ -65,15 +146,19 @@ export function renderHoldingHandSvg(rawCfg, layer = 'back') {
   const v = resolveVisuals(rawCfg);
 
   if (layer === 'thumb') {
+    const thumbRx = v.isLongNail ? 11.5 : 9;
     return `
       <svg class="fp-thumb-overlay" viewBox="0 0 120 80" fill="none" aria-hidden="true">
         <path d="M8 78 C16 54 34 38 62 34 C78 32 94 37 97 46 C100 55 88 64 70 67 C50 70 36 74 28 80 Z"
           fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2.2"/>
-        <ellipse cx="83" cy="46" rx="9" ry="5.5" transform="rotate(8 83 46)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="1"/>
-        ${v.hasPolish ? `<ellipse cx="84" cy="44.5" rx="4.5" ry="1.8" transform="rotate(8 84 44.5)" fill="#FFFFFF" opacity="0.34"/>` : ''}
+        <ellipse cx="84" cy="46" rx="${thumbRx}" ry="5.5" transform="rotate(8 84 46)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="1"/>
+        ${v.hasPolish ? `<ellipse cx="85" cy="44.5" rx="4.8" ry="1.8" transform="rotate(8 85 44.5)" fill="#FFFFFF" opacity="0.34"/>` : ''}
       </svg>
     `;
   }
+
+  const nailH = v.isLongNail ? 16 : 12;
+  const nailOffset = v.isLongNail ? -4 : 0;
 
   return `
     <svg class="fp-holding-palm" viewBox="0 0 220 120" fill="none" aria-hidden="true">
@@ -83,11 +168,13 @@ export function renderHoldingHandSvg(rawCfg, layer = 'back') {
       <rect x="92" y="10" width="23" height="74" rx="11.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
       <rect x="121" y="16" width="22" height="68" rx="11" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
       <rect x="148" y="28" width="20" height="58" rx="10" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="69" y="21" width="12" height="12" rx="5" fill="${v.nail}"/>
-      <rect x="97.5" y="13" width="12" height="13" rx="5" fill="${v.nail}"/>
-      <rect x="126" y="19" width="12" height="12" rx="5" fill="${v.nail}"/>
-      <rect x="152.5" y="31" width="11" height="11" rx="4.5" fill="${v.nail}"/>
+      <rect x="69" y="${21 + nailOffset}" width="12" height="${nailH}" rx="5.5" fill="${v.nail}"/>
+      <rect x="97.5" y="${13 + nailOffset}" width="12" height="${nailH + 1}" rx="5.5" fill="${v.nail}"/>
+      <rect x="126" y="${19 + nailOffset}" width="12" height="${nailH}" rx="5.5" fill="${v.nail}"/>
+      <rect x="152.5" y="${31 + nailOffset}" width="11" height="${nailH - 1}" rx="5" fill="${v.nail}"/>
+      ${v.accessory === 'ring' ? `<rect x="120.2" y="47" width="23.6" height="5.5" rx="2.5" fill="#D8B35D" stroke="#876620" stroke-width="1.2"/>` : ''}
       <path d="M40 78 C46 56 156 54 166 78 C170 92 142 104 94 102 C60 100 38 92 40 78 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      ${renderWristAccessoryHolding(v.accessory)}
     </svg>
   `;
 }
@@ -96,40 +183,42 @@ export function renderHoldingHandSvg(rawCfg, layer = 'back') {
 export function renderActionHandSvg(rawCfg, extraClass = '') {
   const v = resolveVisuals(rawCfg);
   const fw = v.isFemale ? 15.5 : 19;
-  const nailH = v.isFemale ? 13.5 : 10;
+  const nailH = v.isLongNail ? 18.5 : (v.isFemale ? 13.5 : 10);
+  const nailLift = v.isLongNail ? -5 : 0;
 
   return `
     <svg class="fp-action-hand ${extraClass}" viewBox="0 0 140 160" fill="none" aria-hidden="true">
       <path d="M44 160 L50 118 L104 118 L112 160 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
       <path d="M40 160 L45 138 L109 138 L114 160 Z" fill="${v.sleeve}"/>
       <path d="M46 102 C30 92 22 76 26 64 C30 56 40 58 46 68 L54 84 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <ellipse cx="32" cy="67" rx="5" ry="7" transform="rotate(-18 32 67)" fill="${v.nail}"/>
+      <ellipse cx="32" cy="${66 + nailLift * 0.4}" rx="5" ry="${v.isLongNail ? 9 : 7}" transform="rotate(-18 32 66)" fill="${v.nail}"/>
       <rect x="46" y="24" width="${fw}" height="64" rx="${fw / 2}" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
       <rect x="66" y="14" width="${fw}" height="74" rx="${fw / 2}" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
       <rect x="86" y="20" width="${fw}" height="68" rx="${fw / 2}" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
       <rect x="104" y="36" width="${fw - 2}" height="54" rx="${(fw - 2) / 2}" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="${46 + fw * 0.22}" y="27" width="${fw * 0.56}" height="${nailH}" rx="4.5" fill="${v.nail}"/>
-      <rect x="${66 + fw * 0.22}" y="17" width="${fw * 0.56}" height="${nailH + 1}" rx="4.5" fill="${v.nail}"/>
-      <rect x="${86 + fw * 0.22}" y="23" width="${fw * 0.56}" height="${nailH}" rx="4.5" fill="${v.nail}"/>
-      <rect x="${104 + (fw - 2) * 0.22}" y="39" width="${(fw - 2) * 0.56}" height="${nailH - 2}" rx="4" fill="${v.nail}"/>
+      <rect x="${46 + fw * 0.22}" y="${27 + nailLift}" width="${fw * 0.56}" height="${nailH}" rx="${v.isLongNail ? 5.5 : 4.5}" fill="${v.nail}"/>
+      <rect x="${66 + fw * 0.22}" y="${17 + nailLift}" width="${fw * 0.56}" height="${nailH + 1}" rx="${v.isLongNail ? 5.5 : 4.5}" fill="${v.nail}"/>
+      <rect x="${86 + fw * 0.22}" y="${23 + nailLift}" width="${fw * 0.56}" height="${nailH}" rx="${v.isLongNail ? 5.5 : 4.5}" fill="${v.nail}"/>
+      <rect x="${104 + (fw - 2) * 0.22}" y="${39 + nailLift}" width="${(fw - 2) * 0.56}" height="${nailH - 2}" rx="${v.isLongNail ? 5 : 4}" fill="${v.nail}"/>
       ${v.hasPolish ? `
-        <rect x="${46 + fw * 0.34}" y="29" width="2.4" height="6" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
-        <rect x="${66 + fw * 0.34}" y="19" width="2.4" height="6.5" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
-        <rect x="${86 + fw * 0.34}" y="25" width="2.4" height="6" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
+        <rect x="${46 + fw * 0.34}" y="${29 + nailLift}" width="2.4" height="${v.isLongNail ? 9 : 6}" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
+        <rect x="${66 + fw * 0.34}" y="${19 + nailLift}" width="2.4" height="${v.isLongNail ? 9.5 : 6.5}" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
+        <rect x="${86 + fw * 0.34}" y="${25 + nailLift}" width="2.4" height="${v.isLongNail ? 9 : 6}" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
       ` : ''}
       <path d="M44 74 C44 64 114 64 118 78 L112 114 C108 124 94 126 76 126 C58 126 46 118 44 104 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
       <path d="M54 78 Q62 74 70 78 M74 76 Q82 72 90 76 M94 78 Q101 75 108 79" stroke="${v.skinShadow}" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
+      ${renderActionAccessory(v, fw)}
     </svg>
   `;
 }
 
-// Clean live customizer UI (NO character names! Standard Male/Female hand + Skin Tone + Optional Nail Polish)
+// Rich, nameless live Hand Customizer UI
 export function renderHandCustomizerHtml(rawCfg) {
   const cfg = normalizeHandConfig(rawCfg);
 
   return `
     <div class="hand-customizer">
-      <div class="hand-live-stage" aria-label="Seçilen el önizlemesi">
+      <div class="hand-live-stage" aria-label="El önizlemesi">
         ${renderActionHandSvg(cfg, 'hand-live-preview-svg')}
       </div>
 
@@ -158,7 +247,44 @@ export function renderHandCustomizerHtml(rawCfg) {
           </div>
         </div>
 
+        <div>
+          <span class="field-label" style="margin-bottom:5px;">Aksesuar</span>
+          <div class="swatch-strip">
+            ${ACCESSORIES.map(a => `
+              <button
+                type="button"
+                class="polish-none-btn ${cfg.accessory === a.id ? 'active' : ''}"
+                data-hand-acc="${a.id}"
+              >${a.label}</button>
+            `).join('')}
+          </div>
+        </div>
+
+        <div>
+          <span class="field-label" style="margin-bottom:5px;">Kol Rengi</span>
+          <div class="swatch-strip">
+            ${SLEEVE_COLORS.map(s => `
+              <button
+                type="button"
+                class="tone-swatch ${cfg.sleeve === s.id ? 'active' : ''}"
+                data-hand-sleeve="${s.id}"
+                style="background:${s.hex};"
+                title="${s.label}"
+                aria-label="Kol rengi: ${s.label}"
+              ></button>
+            `).join('')}
+          </div>
+        </div>
+
         ${cfg.gender === 'f' ? `
+          <div>
+            <span class="field-label" style="margin-bottom:5px;">Tırnak</span>
+            <div class="two-col">
+              <button type="button" class="seg-btn ${cfg.nailLength === 'kisa' ? 'active' : ''}" data-hand-naillen="kisa">Kısa</button>
+              <button type="button" class="seg-btn ${cfg.nailLength === 'uzun' ? 'active' : ''}" data-hand-naillen="uzun">Uzun</button>
+            </div>
+          </div>
+
           <div>
             <span class="field-label" style="margin-bottom:5px;">Oje</span>
             <div class="swatch-strip">

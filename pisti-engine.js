@@ -22,7 +22,7 @@ export function createPistiMatch({ players, hostId, targetScore = 151, bluffEnab
   const seated = players.slice(0, count).map((p, idx) => ({
     id: p.id,
     name: p.name,
-    handConfig: p.handConfig || { gender: 'm', skin: 'bugday', polish: 'none' },
+    handConfig: p.handConfig || { gender: 'm', skin: 'bugday', sleeve: 'antrasit', accessory: 'none', polish: 'none', nailLength: 'kisa' },
     seat: idx,
     teamIdx: count === 4 ? (idx % 2) : idx, // 4p: 0&2 = Team 0, 1&3 = Team 1
   }));
@@ -39,6 +39,7 @@ export function createPistiMatch({ players, hostId, targetScore = 151, bluffEnab
 
   const game = {
     type: 'pisti',
+    matchId: `pisti_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     hostId,
     playerCount: count,
     isTeamMode: count === 4,
@@ -219,8 +220,9 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
       type: 'bluffDeclared',
       by: activePlayer.name,
       byId: activePlayer.id,
+      byHand: activePlayer.handConfig || { gender: 'm', skin: 'bugday', sleeve: 'antrasit', accessory: 'none', polish: 'none', nailLength: 'kisa' },
       style: playStyle,
-      text: `🎭 ${activePlayer.name} kapalı Pişti vurdu! ${challenger.name} inanacak mı yoksa açacak mı?`,
+      text: `${activePlayer.name} kapalı Pişti attı.`,
       at: Date.now(),
     };
     return { ok: true, game };
@@ -272,7 +274,7 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
     type: eventType,
     by: activePlayer.name,
     byId: activePlayer.id,
-    byHand: activePlayer.handConfig || { gender: 'm', skin: 'bugday', polish: 'none' },
+    byHand: activePlayer.handConfig || { gender: 'm', skin: 'bugday', sleeve: 'antrasit', accessory: 'none', polish: 'none', nailLength: 'kisa' },
     sideIdx,
     style: playStyle === 'sakin' ? 'sakin' : 'hirsli',
     card: played,
@@ -310,7 +312,7 @@ export function resolvePistiBluff(game, playerId, decision) {
     game.lastEvent = {
       type: 'pisti',
       by: pb.declarerName,
-      text: `🎭 ${pb.challengerName} inandı! ${pb.declarerName} kapalı Pişti’yi aldı (+${basePoints} Puan)!`,
+      text: `${pb.challengerName} inandı, ${pb.declarerName} +${basePoints} puan aldı.`,
       at: Date.now(),
     };
   } else {
@@ -326,7 +328,7 @@ export function resolvePistiBluff(game, playerId, decision) {
       game.lastEvent = {
         type: 'doublePisti',
         by: pb.declarerName,
-        text: `🔥 GERÇEK PİŞTİYMİŞ! Kart ${pb.playedCard.rank}${pb.playedCard.suit} çıktı! ${pb.declarerName} İKİ KATI (+${doublePts} Puan) kazandı!`,
+        text: `Gerçek Pişti: ${pb.playedCard.rank}${pb.playedCard.suit}. ${pb.declarerName} +${doublePts} puan aldı.`,
         at: Date.now(),
       };
     } else {
@@ -339,7 +341,7 @@ export function resolvePistiBluff(game, playerId, decision) {
       game.lastEvent = {
         type: 'bluffCaught',
         by: pb.challengerName,
-        text: `🚨 BLÖF YAKALANDI! Kapalı kart ${pb.playedCard.rank}${pb.playedCard.suit} çıktı! ${pb.challengerName} +${penaltyPts} Puan kaptı!`,
+        text: `Blöf yakalandı: ${pb.playedCard.rank}${pb.playedCard.suit}. ${pb.challengerName} +${penaltyPts} puan aldı.`,
         at: Date.now(),
       };
     }

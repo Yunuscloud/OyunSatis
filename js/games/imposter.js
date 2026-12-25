@@ -46,7 +46,7 @@ export function mountImposter(container, onExit) {
     }
     if (state.players.length < 3) {
       sound.playTabu();
-      state.warning = `En az 3 oyuncu adı girmeniz gerekiyor! (Şu an ${state.players.length}/3)`;
+      state.warning = 'En az 3 oyuncu adı ekleyin.';
       render();
       return;
     }
@@ -159,10 +159,10 @@ export function mountImposter(container, onExit) {
             ${state.warning ? `<div class="validation-banner" role="alert">${escapeHtml(state.warning)}</div>` : ''}
 
             <div>
-              <span class="field-label">Casus (İmposter) Sayısı</span>
+              <span class="field-label">Casus Sayısı</span>
               <div class="two-col">
                 <button type="button" class="seg-btn ${state.imposterCount === 1 ? 'active' : ''}" data-imp="1">1 Casus</button>
-                <button type="button" class="seg-btn ${state.imposterCount === 2 ? 'active' : ''}" data-imp="2" ${canHaveTwo ? '' : 'disabled'}>2 Casus (6+ kişi)</button>
+                <button type="button" class="seg-btn ${state.imposterCount === 2 ? 'active' : ''}" data-imp="2" ${canHaveTwo ? '' : 'disabled'}>2 Casus</button>
               </div>
             </div>
 
@@ -185,10 +185,10 @@ export function mountImposter(container, onExit) {
             </div>
 
             <div>
-              <span class="field-label">Mekan İpucu (Yeni Başlayanlar İçin)</span>
+              <span class="field-label">Mekan İpucu</span>
               <div class="two-col">
                 <button type="button" class="seg-btn ${state.showHints ? 'active' : ''}" data-hint="1">İpucu Açık</button>
-                <button type="button" class="seg-btn ${!state.showHints ? 'active' : ''}" data-hint="0">Zor Mod (İpucusuz)</button>
+                <button type="button" class="seg-btn ${!state.showHints ? 'active' : ''}" data-hint="0">İpucusuz</button>
               </div>
             </div>
 

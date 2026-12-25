@@ -9,9 +9,10 @@ class TableRoomClient {
     this.tableId = 'MASA-04';
     this.playerId = this._getOrCreatePlayerId();
     this.playerName = localStorage.getItem(PLAYER_NAME_KEY) || '';
-    this.roomState = { id: this.tableId, players: [], game: null };
+    this.roomState = { id: this.tableId, players: [], leaderboard: [], game: null };
     this.eventSource = null;
     this.listeners = new Set();
+    this.reactionListeners = new Set();
     this.connected = false;
   }
 
@@ -53,6 +54,14 @@ class TableRoomClient {
           this._emit();
         } catch (_) {}
       };
+      this.eventSource.addEventListener('reaction', (ev) => {
+        try {
+          const reaction = JSON.parse(ev.data);
+          for (const fn of this.reactionListeners) {
+            try { fn(reaction); } catch (_) {}
+          }
+        } catch (_) {}
+      });
       this.eventSource.onerror = () => {
         this.connected = false;
         this._emit();
@@ -73,6 +82,11 @@ class TableRoomClient {
   subscribe(fn) {
     this.listeners.add(fn);
     return () => this.listeners.delete(fn);
+  }
+
+  subscribeReactions(fn) {
+    this.reactionListeners.add(fn);
+    return () => this.reactionListeners.delete(fn);
   }
 
   _emit() {
@@ -144,6 +158,44 @@ class TableRoomClient {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ clear: true }),
     });
+  }
+
+  async reportScore(matchId, entries) {
+    const res = await fetch(`/api/rooms/${encodeURIComponent(this.tableId)}/score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId: this.playerId, matchId, entries }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.room) {
+        this.roomState = data.room;
+        this._emit();
+      }
+    }
+  }
+
+  async resetLeaderboard() {
+    const res = await fetch(`/api/rooms/${encodeURIComponent(this.tableId)}/score`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId: this.playerId, reset: true }),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.room) {
+        this.roomState = data.room;
+        this._emit();
+      }
+    }
+  }
+
+  async sendReaction(text) {
+    await fetch(`/api/rooms/${encodeURIComponent(this.tableId)}/react`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ playerId: this.playerId, name: this.playerName, text }),
+    }).catch(() => {});
   }
 
   async pistiAction(payload) {

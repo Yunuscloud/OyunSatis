@@ -11,6 +11,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     mode: initialMode,
     selectedGame: initialGame,
     handConfig: getSavedHandConfig(),
+    editingHand: false,
     roomError: '',
     // Pişti settings
     pistiTarget: 151,
@@ -54,6 +55,10 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     return Array.from({ length: rows }, () => Array(cols).fill(0));
   }
 
+  function makeMatchId(prefix) {
+    return `${prefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
+  }
+
   async function launchSelectedGame() {
     const players = roomClient.roomState.players;
     state.roomError = '';
@@ -61,7 +66,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     if (state.selectedGame === 'pisti') {
       if (players.length !== 2 && players.length !== 4) {
         sound.playTabu();
-        state.roomError = `Pişti tam 2 veya tam 4 kişiyle oynanır (Şu an ${players.length} kişi var).`;
+        state.roomError = `Pişti 2 veya 4 kişiyle oynanır. Şu an ${players.length} kişi var.`;
         render();
         return;
       }
@@ -89,6 +94,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
       const choices = shuffle(DRAW_WORDS).slice(0, 2);
       await roomClient.pushGameState({
         type: 'ciz-bil',
+        matchId: makeMatchId('cb'),
         stage: 'chooseWord',
         hostId: roomClient.playerId,
         playMode: state.cbMode,
@@ -113,6 +119,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
       const p2 = players[1];
       await roomClient.pushGameState({
         type: 'dortlu',
+        matchId: makeMatchId('c4'),
         hostId: roomClient.playerId,
         cols,
         rows,
@@ -136,6 +143,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
       const questions = shuffle(pool).slice(0, Math.min(state.trCount, pool.length));
       await roomClient.pushGameState({
         type: 'trivia',
+        matchId: makeMatchId('tr'),
         hostId: roomClient.playerId,
         questions,
         qIndex: 0,
@@ -157,9 +165,32 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     }
   }
 
+  function renderLeaderboardCard(leaderboard, isHost) {
+    if (!leaderboard || leaderboard.length === 0) return '';
+    return `
+      <div class="table-lb-card">
+        <div class="table-lb-head">
+          <span class="field-label" style="margin:0;">Masa Sıralaması</span>
+          ${isHost ? `<button id="btn-lb-reset" type="button" class="subtle-link-btn" style="font-size:0.78rem;">Sıfırla</button>` : ''}
+        </div>
+        <div class="table-lb-rows">
+          ${leaderboard.map((entry, idx) => `
+            <div class="table-lb-row ${idx === 0 ? 'top-rank' : ''}">
+              <span class="table-lb-pos">${idx + 1}</span>
+              <span class="table-lb-name">${escapeHtml(entry.name)}</span>
+              <span class="table-lb-stat">${entry.wins} Galibiyet</span>
+              <span class="table-lb-pts">${entry.points} Puan</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
   function render() {
     const joined = roomClient.isJoined();
     const players = roomClient.roomState.players || [];
+    const leaderboard = roomClient.roomState.leaderboard || [];
     // Strict single Host: always the 1st player in the table room
     const isHost = joined && players[0]?.id === roomClient.playerId;
     const shareUrl = `${window.location.origin}/?masa=${encodeURIComponent(roomClient.tableId)}`;
@@ -197,7 +228,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
           ` : `
             ${activeRunningGame && activeRunningGame.type ? `
               <div class="guide-tip" style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
-                <span>Masada devam eden bir oyun var.</span>
+                <span>Masada devam eden oyun var.</span>
                 <div style="display:flex; gap:6px;">
                   <button id="btn-rejoin-active" class="btn btn-sage" style="padding:7px 14px; font-size:0.88rem;" type="button">Oyuna Dön</button>
                   ${isHost ? `<button id="btn-stop-active" class="btn btn-cream" style="padding:7px 12px; font-size:0.88rem;" type="button">Bitir</button>` : ''}
@@ -206,15 +237,28 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
             ` : ''}
 
             <div>
-              <span class="field-label">Masadaki Oyuncular</span>
+              <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
+                <span class="field-label" style="margin:0;">Masadaki Oyuncular</span>
+                <button id="btn-toggle-hand-edit" type="button" class="subtle-link-btn" style="font-size:0.82rem;">
+                  ${state.editingHand ? 'Kapat' : 'Elini Düzenle'}
+                </button>
+              </div>
               <div class="player-chips-list">
                 ${players.map((p, idx) => `
                   <span class="player-chip" style="${p.id === roomClient.playerId ? 'border-color:var(--cobalt); background:var(--cobalt-soft);' : ''}">
-                    ${escapeHtml(p.name)}${idx === 0 ? ' (Kurucu)' : ''}${p.id === roomClient.playerId ? ' · Sen' : ''}
+                    ${escapeHtml(p.name)}${idx === 0 ? ' · Kurucu' : ''}${p.id === roomClient.playerId ? ' · Sen' : ''}
                   </span>
                 `).join('')}
               </div>
             </div>
+
+            ${state.editingHand ? `
+              <div id="hand-customizer-slot">
+                ${renderHandCustomizerHtml(state.handConfig)}
+              </div>
+            ` : ''}
+
+            ${renderLeaderboardCard(leaderboard, isHost)}
 
             <div class="session-code-box" style="margin-bottom:0; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
               <span style="font-size:0.84rem;">Davet Linki: <strong>${escapeHtml(shareUrl)}</strong></span>
@@ -228,9 +272,9 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
               <div>
                 <span class="field-label">Oyun Seç</span>
                 <div class="two-col">
-                  <button type="button" class="seg-btn ${state.selectedGame === 'pisti' ? 'active' : ''}" data-rgame="pisti">Pişti (2 veya 4)</button>
+                  <button type="button" class="seg-btn ${state.selectedGame === 'pisti' ? 'active' : ''}" data-rgame="pisti">Pişti</button>
                   <button type="button" class="seg-btn ${state.selectedGame === 'ciz-bil' ? 'active' : ''}" data-rgame="ciz-bil">Çiz ve Bil</button>
-                  <button type="button" class="seg-btn ${state.selectedGame === 'dortlu' ? 'active' : ''}" data-rgame="dortlu">Dörtlü Sıra (2)</button>
+                  <button type="button" class="seg-btn ${state.selectedGame === 'dortlu' ? 'active' : ''}" data-rgame="dortlu">Dörtlü Sıra</button>
                   <button type="button" class="seg-btn ${state.selectedGame === 'trivia' ? 'active' : ''}" data-rgame="trivia">Kafe Trivia</button>
                   <button type="button" class="seg-btn ${state.selectedGame === 'kim-daha-cok' ? 'active' : ''}" data-rgame="kim-daha-cok">Kim Daha Çok?</button>
                 </div>
@@ -247,12 +291,12 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                   <div>
                     <span class="field-label">Blöf Pişti</span>
                     <div class="two-col">
-                      <button type="button" class="seg-btn ${!state.pistiBluff ? 'active' : ''}" data-pb="0">Klasik (Blöfsüz)</button>
-                      <button type="button" class="seg-btn ${state.pistiBluff ? 'active' : ''}" data-pb="1">Blöf Açık</button>
+                      <button type="button" class="seg-btn ${!state.pistiBluff ? 'active' : ''}" data-pb="0">Blöfsüz</button>
+                      <button type="button" class="seg-btn ${state.pistiBluff ? 'active' : ''}" data-pb="1">Blöflü</button>
                     </div>
                   </div>
                   <div class="guide-tip">
-                    52’lik gerçek deste. Standart Pişti +10, Joker ile Pişti +20 puandır. ${players.length === 4 ? '4 kişiyle otomatik 2’ye 2 eşli oynanır.' : 'Tam 2 kişi (1v1) veya tam 4 kişi (eşli) ile başlar.'}
+                    52’lik gerçek deste. Pişti +10, Joker ile Pişti +20 puan. ${players.length === 4 ? '4 kişiyle eşli oynanır.' : '2 kişi veya 4 kişiyle başlar.'}
                   </div>
                 </div>
               ` : state.selectedGame === 'ciz-bil' ? `
@@ -290,7 +334,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                   <div>
                     <span class="field-label">Seri</span>
                     <div class="segmented">
-                      ${[1, 3, 5].map(b => `<button type="button" class="seg-btn ${state.c4BestOf === b ? 'active' : ''}" data-c4b="${b}">${b === 1 ? '1' : `${b}’te`}</button>`).join('')}
+                      ${[1, 3, 5].map(b => `<button type="button" class="seg-btn ${state.c4BestOf === b ? 'active' : ''}" data-c4b="${b}">${b === 1 ? 'Tek Maç' : `${b}’te`}</button>`).join('')}
                     </div>
                   </div>
                 </div>
@@ -320,16 +364,16 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                       </div>
                     </div>
                     <div>
-                      <span class="field-label">Süre (sn)</span>
+                      <span class="field-label">Süre</span>
                       <div class="segmented">
-                        ${[10, 15, 20].map(s => `<button type="button" class="seg-btn ${state.trSec === s ? 'active' : ''}" data-trs="${s}">${s}s</button>`).join('')}
+                        ${[10, 15, 20].map(s => `<button type="button" class="seg-btn ${state.trSec === s ? 'active' : ''}" data-trs="${s}">${s} sn</button>`).join('')}
                       </div>
                     </div>
                   </div>
                 </div>
               ` : `
                 <div class="guide-tip">
-                  Herkes kendi telefonundan gizlice bir kişiyi oylar; oylar bitince sonuç aynı anda açılır.
+                  Herkes kendi telefonundan gizlice bir kişiyi oylar; oylar bitince sonuç açılır.
                 </div>
               `}
 
@@ -337,7 +381,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
 
               <button id="btn-room-launch" class="btn btn-sage btn-lg btn-block" type="button" ${state.selectedGame === 'pisti' ? (players.length !== 2 && players.length !== 4 ? 'disabled' : '') : (players.length < 2 ? 'disabled' : '')}>
                 ${state.selectedGame === 'pisti' && players.length !== 2 && players.length !== 4
-                  ? `Pişti için tam 2 veya 4 kişi gerekli (${players.length})`
+                  ? 'Pişti için 2 veya 4 kişi gerekli'
                   : players.length < 2
                     ? 'Başlatmak için en az 2 kişi gerekli'
                     : 'Oyunu Başlat'}
@@ -345,7 +389,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
             ` : `
               <div class="board-panel" style="background:var(--honey-soft); border-color:var(--honey); box-shadow:none; text-align:center;">
                 <p style="margin:0; font-weight:800; color:#5E3F02;">
-                  Kurucu (<strong>${escapeHtml(players[0]?.name || 'Kurucu')}</strong>) oyunu başlattığında ekranın otomatik açılacak.
+                  <strong>${escapeHtml(players[0]?.name || 'Kurucu')}</strong> oyunu başlattığında ekranın otomatik açılacak.
                 </p>
               </div>
             `}
@@ -358,35 +402,59 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
 
     bindHeaderActions(container, state.selectedGame === 'kim-daha-cok' ? 'sohbet' : state.selectedGame, onExit);
 
+    function syncHandPatch(patch) {
+      sound.playPop();
+      state.handConfig = saveHandConfig({ ...state.handConfig, ...patch });
+      const slot = container.querySelector('#hand-customizer-slot');
+      if (slot) {
+        slot.innerHTML = renderHandCustomizerHtml(state.handConfig);
+        bindHandCustomizer();
+      }
+      if (roomClient.isJoined() && roomClient.playerName) {
+        roomClient.join(roomClient.playerName, state.handConfig).catch(() => {});
+      }
+    }
+
     function bindHandCustomizer() {
       const slot = container.querySelector('#hand-customizer-slot');
       if (!slot) return;
       slot.querySelectorAll('[data-hand-gender]').forEach(btn => {
-        btn.onclick = () => {
-          sound.playPop();
-          state.handConfig = saveHandConfig({ ...state.handConfig, gender: btn.dataset.handGender });
-          slot.innerHTML = renderHandCustomizerHtml(state.handConfig);
-          bindHandCustomizer();
-        };
+        btn.onclick = () => syncHandPatch({ gender: btn.dataset.handGender });
       });
       slot.querySelectorAll('[data-hand-skin]').forEach(btn => {
-        btn.onclick = () => {
-          sound.playPop();
-          state.handConfig = saveHandConfig({ ...state.handConfig, skin: btn.dataset.handSkin });
-          slot.innerHTML = renderHandCustomizerHtml(state.handConfig);
-          bindHandCustomizer();
-        };
+        btn.onclick = () => syncHandPatch({ skin: btn.dataset.handSkin });
+      });
+      slot.querySelectorAll('[data-hand-acc]').forEach(btn => {
+        btn.onclick = () => syncHandPatch({ accessory: btn.dataset.handAcc });
+      });
+      slot.querySelectorAll('[data-hand-sleeve]').forEach(btn => {
+        btn.onclick = () => syncHandPatch({ sleeve: btn.dataset.handSleeve });
+      });
+      slot.querySelectorAll('[data-hand-naillen]').forEach(btn => {
+        btn.onclick = () => syncHandPatch({ nailLength: btn.dataset.handNaillen });
       });
       slot.querySelectorAll('[data-hand-polish]').forEach(btn => {
-        btn.onclick = () => {
-          sound.playPop();
-          state.handConfig = saveHandConfig({ ...state.handConfig, polish: btn.dataset.handPolish });
-          slot.innerHTML = renderHandCustomizerHtml(state.handConfig);
-          bindHandCustomizer();
-        };
+        btn.onclick = () => syncHandPatch({ polish: btn.dataset.handPolish });
       });
     }
     bindHandCustomizer();
+
+    const toggleHandBtn = container.querySelector('#btn-toggle-hand-edit');
+    if (toggleHandBtn) {
+      toggleHandBtn.onclick = () => {
+        sound.playPop();
+        state.editingHand = !state.editingHand;
+        render();
+      };
+    }
+
+    const resetLbBtn = container.querySelector('#btn-lb-reset');
+    if (resetLbBtn) {
+      resetLbBtn.onclick = async () => {
+        sound.playPass();
+        await roomClient.resetLeaderboard();
+      };
+    }
 
     const joinForm = container.querySelector('#room-join-form');
     if (joinForm) {

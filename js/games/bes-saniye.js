@@ -221,16 +221,16 @@ export function mountBesSaniye(container, onExit) {
 
         ${state.phase === 'ready' ? `
           <button id="btn-fs-go" class="btn btn-coral btn-lg btn-block" type="button">
-            Süreyi Başlat (${state.duration} sn)
+            Süreyi Başlat
           </button>
         ` : state.phase === 'running' ? `
           <button id="btn-fs-early-ok" class="btn btn-sage btn-lg btn-block" type="button">
-            Başardı (+1)
+            Başardı
           </button>
         ` : `
           <div class="two-col">
             <button id="btn-fs-fail" class="btn btn-berry btn-lg" type="button">Yetiştiremedi</button>
-            <button id="btn-fs-ok" class="btn btn-sage btn-lg" type="button">Başardı (+1)</button>
+            <button id="btn-fs-ok" class="btn btn-sage btn-lg" type="button">Başardı</button>
           </div>
         `}
       </div>
