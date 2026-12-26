@@ -1,13 +1,18 @@
 import { sound, burstConfetti } from '../sound.js';
 import { roomClient } from '../room-client.js';
-import { escapeHtml, renderGameHeader, renderInlineGuide, bindHeaderActions } from '../ui-helpers.js';
-
-const DORTLU_REACTIONS = ['Gördüm', 'Güzel', 'Şans', 'Belliydi', 'Tebrikler'];
+import {
+  escapeHtml,
+  renderGameHeader,
+  renderInlineGuide,
+  bindHeaderActions,
+  setMyTurnEdgeGlow,
+  renderTurnBanner,
+  mountLiveChatWidget,
+} from '../ui-helpers.js';
 
 export function mountDortlu(container, onExit, options = {}) {
   const isLiveRoom = Boolean(options.liveRoom);
-  let unsubReact = null;
-  let reactionTimers = [];
+  let cleanupChat = null;
   let reportedMatchKey = '';
   let countdownInterval = null;
 
@@ -116,21 +121,7 @@ export function mountDortlu(container, onExit, options = {}) {
       }
       syncFromLive(room);
     });
-    unsubReact = roomClient.subscribeReactions((reaction) => {
-      const slot = container.querySelector('#dortlu-reaction-slot');
-      if (!slot) return;
-      if (reaction.playerId !== roomClient.playerId) sound.playPop();
-      const isMine = reaction.playerId === roomClient.playerId;
-      const bubble = document.createElement('div');
-      bubble.className = `table-react-bubble light ${isMine ? 'from-me' : 'from-opp'}`;
-      bubble.innerHTML = `<span class="react-sender">${escapeHtml(reaction.name)}</span> ${escapeHtml(reaction.text)}`;
-      slot.innerHTML = '';
-      slot.appendChild(bubble);
-      const t = setTimeout(() => {
-        if (bubble.parentNode === slot) bubble.remove();
-      }, 2400);
-      reactionTimers.push(t);
-    });
+    cleanupChat = mountLiveChatWidget(roomClient);
     if (roomClient.roomState?.game?.type === 'dortlu') {
       syncFromLive(roomClient.roomState);
     }
@@ -291,8 +282,12 @@ export function mountDortlu(container, onExit, options = {}) {
     const winSet = new Set(state.winCells.map(([r, c]) => `${r},${c}`));
     const turnName = state.turn === 1 ? state.p1Name : state.p2Name;
     const isMyTurn = !isLiveRoom || (state.turn === 1 && roomClient.playerId === state.p1Id) || (state.turn === 2 && roomClient.playerId === state.p2Id);
+    setMyTurnEdgeGlow(isLiveRoom && state.winner === 0 && isMyTurn);
     const neededWins = Math.ceil(state.bestOf / 2);
     const seriesOver = state.score1 >= neededWins || state.score2 >= neededWins;
+    const remSec = isLiveRoom && roomClient.roomState?.game?.turnDeadlineAt && state.winner === 0
+      ? Math.max(0, Math.ceil((roomClient.roomState.game.turnDeadlineAt - Date.now()) / 1000))
+      : null;
 
     container.innerHTML = `
       <div class="view-enter">
@@ -311,13 +306,15 @@ export function mountDortlu(container, onExit, options = {}) {
         </div>
 
         <div class="board-panel" style="position:relative; text-align:center; padding:16px;">
-          ${isLiveRoom ? `<div id="dortlu-reaction-slot" class="table-react-slot" aria-live="polite"></div>` : ''}
           ${state.winner === 0 ? `
-            <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
-              <p style="margin:0; font-weight:800; color:var(--ink-secondary);">
-                ${isLiveRoom ? (isMyTurn ? 'Sıra sende' : `Sıra: ${escapeHtml(turnName)}`) : `Sıra: ${escapeHtml(turnName)}`}
-              </p>
-              ${isLiveRoom ? `<span id="dortlu-turn-timer" class="turn-countdown-pill light">${roomClient.roomState?.game?.turnDeadlineAt ? `${Math.max(0, Math.ceil((roomClient.roomState.game.turnDeadlineAt - Date.now()) / 1000))}s` : '10s'}</span>` : ''}
+            <div style="margin-bottom:10px;">
+              ${renderTurnBanner({
+                isMyTurn: isLiveRoom ? isMyTurn : true,
+                label: isLiveRoom ? (isMyTurn ? 'SIRA SENDE' : `Sıra: ${turnName}`) : `Sıra: ${turnName}`,
+                timerId: isLiveRoom ? 'dortlu-turn-timer' : '',
+                remSec,
+                theme: 'light',
+              })}
             </div>
           ` : state.winner === 3 ? `
             <h3 style="margin:0 0 8px; font-family:var(--font-display); color:var(--cobalt-lip);">Berabere</h3>
@@ -338,14 +335,6 @@ export function mountDortlu(container, onExit, options = {}) {
             `).join('')).join('')}
           </div>
 
-          ${isLiveRoom ? `
-            <div class="quick-react-bar light-react-bar" role="group" aria-label="Hızlı tepkiler">
-              ${DORTLU_REACTIONS.map(txt => `
-                <button type="button" class="quick-react-pill light" data-dreact="${escapeHtml(txt)}">${escapeHtml(txt)}</button>
-              `).join('')}
-            </div>
-          ` : ''}
-
           ${state.winner !== 0 ? `
             <div class="two-col" style="margin-top:10px;">
               <button id="btn-c4-next" class="btn btn-sage btn-lg" type="button">${seriesOver ? 'Yeni Seri' : 'Sonraki Tur'}</button>
@@ -360,13 +349,6 @@ export function mountDortlu(container, onExit, options = {}) {
 
     container.querySelectorAll('.c4-cell').forEach(btn => {
       btn.onclick = () => dropInCol(Number(btn.dataset.col));
-    });
-
-    container.querySelectorAll('[data-dreact]').forEach(btn => {
-      btn.onclick = () => {
-        sound.playPop();
-        roomClient.sendReaction(btn.dataset.dreact);
-      };
     });
 
     const nextBtn = container.querySelector('#btn-c4-next');
@@ -408,9 +390,9 @@ export function mountDortlu(container, onExit, options = {}) {
 
   render();
   return () => {
+    setMyTurnEdgeGlow(false);
     if (countdownInterval) clearInterval(countdownInterval);
-    for (const t of reactionTimers) clearTimeout(t);
     if (unsub) unsub();
-    if (unsubReact) unsubReact();
+    if (cleanupChat) cleanupChat();
   };
 }

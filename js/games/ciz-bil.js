@@ -7,7 +7,14 @@ import {
 } from '../canvas-engine.js';
 import { sound, burstConfetti } from '../sound.js';
 import { roomClient } from '../room-client.js';
-import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
+import {
+  escapeHtml,
+  renderGameHeader,
+  bindHeaderActions,
+  setMyTurnEdgeGlow,
+  renderTurnBanner,
+  mountLiveChatWidget,
+} from '../ui-helpers.js';
 
 function normalizeTr(str) {
   return String(str || '')
@@ -400,6 +407,7 @@ export function mountCizBil(container, onExit) {
     };
 
     if (g.stage === 'chooseWord') {
+      setMyTurnEdgeGlow(isDrawer);
       mountedLiveKey = 'chooseWord';
       activePointerId = null;
       activeStroke = null;
@@ -451,6 +459,7 @@ export function mountCizBil(container, onExit) {
     }
 
     if (g.stage === 'roundRank' || g.stage === 'finalRank') {
+      setMyTurnEdgeGlow(false);
       mountedLiveKey = g.stage;
       activePointerId = null;
       activeStroke = null;
@@ -493,6 +502,7 @@ export function mountCizBil(container, onExit) {
     const rem = Math.max(0, Math.ceil(((g.turnEndsAt || Date.now()) - Date.now()) / 1000));
     const revealCount = rem < (g.duration || 60) * 0.45 ? 1 : 0;
     const alreadyGuessed = (g.guessedIds || []).includes(roomClient.playerId);
+    setMyTurnEdgeGlow(isDrawer);
     const curLiveKey = `drawing-${g.turnNum}-${isDrawer}-${alreadyGuessed}`;
     const existingCanvas = container.querySelector('#live-cb-canvas');
 
@@ -542,6 +552,11 @@ export function mountCizBil(container, onExit) {
         ${renderGameHeader('ciz-bil', 'Çiz ve Bil', { showMenu: true })}
 
         <div class="draw-studio-board ${isDrawer ? 'drawer-compact' : ''}">
+          ${renderTurnBanner({
+            isMyTurn: isDrawer,
+            label: isDrawer ? 'ÇİZİM SIRASI SENDE' : `${drawer?.name || 'Çizer'} çiziyor · Tahmin et`,
+            theme: 'light',
+          })}
           <div class="draw-hud">
             <div class="draw-word-pill" id="live-word-pill">
               ${isDrawer ? escapeHtml(g.word) : `${buildMaskedWord(g.word, revealCount)} (${g.word.length})`}
@@ -658,6 +673,7 @@ export function mountCizBil(container, onExit) {
   }
 
   startLiveClockSync();
+  const cleanupChat = mountLiveChatWidget(roomClient);
   unsub = roomClient.subscribe((room) => {
     if (!room.game || room.game.type !== 'ciz-bil') {
       setDrawingScrollLock(false);
@@ -669,8 +685,10 @@ export function mountCizBil(container, onExit) {
   renderLiveGame();
 
   return () => {
+    setMyTurnEdgeGlow(false);
     setDrawingScrollLock(false);
     clearTimers();
     if (unsub) unsub();
+    cleanupChat();
   };
 }

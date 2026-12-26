@@ -2,10 +2,16 @@ import { sound, burstConfetti } from '../sound.js';
 import { roomClient } from '../room-client.js';
 import { renderAuthenticCard, renderCardBack } from '../playing-card-svg.js';
 import { renderBadgeIconSvg } from '../characters.js';
-import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
+import {
+  escapeHtml,
+  renderGameHeader,
+  bindHeaderActions,
+  setMyTurnEdgeGlow,
+  renderTurnBanner,
+  mountLiveChatWidget,
+} from '../ui-helpers.js';
 
 const RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-const BLOF_REACTIONS = ['Kesin yalan', 'Yemezler', 'Helal', 'Eyvah', 'Tebrikler'];
 
 function formatRank(r) {
   return r === 'J' ? 'Joker' : r;
@@ -16,7 +22,6 @@ export function mountBlof(container, onExit) {
   let chosenRank = 'A';
   let lastEventAt = 0;
   let errorMsg = '';
-  let reactionTimers = [];
   let lastTickSec = -1;
 
   let countdownInterval = setInterval(() => {
@@ -59,18 +64,7 @@ export function mountBlof(container, onExit) {
     render();
   });
 
-  const unsubReact = roomClient.subscribeReactions((reaction) => {
-    const slot = container.querySelector('#blof-react-slot');
-    if (!slot) return;
-    if (reaction.playerId !== roomClient.playerId) sound.playPop();
-    const bubble = document.createElement('div');
-    bubble.className = 'table-react-bubble';
-    bubble.innerHTML = `<span class="react-sender">${escapeHtml(reaction.name)}</span> ${escapeHtml(reaction.text)}`;
-    slot.innerHTML = '';
-    slot.appendChild(bubble);
-    const t = setTimeout(() => { if (bubble.parentNode === slot) bubble.remove(); }, 2400);
-    reactionTimers.push(t);
-  });
+  const cleanupChat = mountLiveChatWidget(roomClient);
 
   function render() {
     const g = roomClient.roomState?.game;
@@ -91,6 +85,7 @@ export function mountBlof(container, onExit) {
 
     // GAME OVER
     if (g.phase === 'over') {
+      setMyTurnEdgeGlow(false);
       container.innerHTML = `
         <div class="view-enter">
           ${renderGameHeader('blof', 'Blöf · Maç Sonu', { showMenu: true })}
@@ -117,6 +112,7 @@ export function mountBlof(container, onExit) {
     }
 
     const isMyTurn = g.phase === 'playing' && g.activePlayerId === myId;
+    setMyTurnEdgeGlow(isMyTurn);
     const activePlayer = g.seated.find(p => p.id === g.activePlayerId);
     const others = g.seated.filter(p => p.id !== myId);
     const canCallLie = g.phase === 'playing' && g.lastPlay && g.lastPlay.playerId !== myId;
@@ -130,17 +126,15 @@ export function mountBlof(container, onExit) {
         ${renderGameHeader('blof', 'Blöf', { showMenu: true })}
 
         <div class="pisti-felt-table">
-          <div id="blof-react-slot" class="table-react-slot" aria-live="polite"></div>
+          ${renderTurnBanner({
+            isMyTurn,
+            label: g.phase === 'reveal' ? 'Kartlar Açıldı' : isMyTurn ? 'SIRA SENDE' : `Sıra: ${activePlayer?.name || ''}`,
+            timerId: 'blof-turn-timer',
+            remSec,
+            theme: 'dark',
+          })}
 
-          <div class="pisti-top-minimal">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span class="pisti-turn-indicator ${isMyTurn ? 'my-turn' : ''}">
-                ${g.phase === 'reveal' ? 'Kartlar Açıldı' : isMyTurn ? 'Sıra sende' : escapeHtml(activePlayer?.name || '')}
-              </span>
-              <span id="blof-turn-timer" class="turn-countdown-pill ${remSec !== null && remSec <= 3 ? 'urgent' : ''} ${remSec === null ? 'hidden' : ''}">
-                ${remSec !== null ? `${remSec}s` : '10s'}
-              </span>
-            </div>
+          <div class="pisti-top-minimal" style="justify-content:center;">
             <span class="pisti-turn-indicator">
               ${g.freeRank ? 'Serbest Değer' : (g.currentRank ? `Değer: ${formatRank(g.currentRank)}` : 'İlk Değer')} · Yer: ${g.pileCount}
             </span>
@@ -231,12 +225,6 @@ export function mountBlof(container, onExit) {
               ${g.lastPlay ? `<button id="btn-blof-pass" class="btn btn-cream" type="button">Pas</button>` : `<button class="btn btn-cream" type="button" disabled>İlk El</button>`}
             </div>
           ` : ''}
-
-          <div class="quick-react-bar felt-react-bar" style="margin-top:6px;" role="group" aria-label="Hızlı tepkiler">
-            ${BLOF_REACTIONS.map(txt => `
-              <button type="button" class="quick-react-pill" data-blreact="${escapeHtml(txt)}">${escapeHtml(txt)}</button>
-            `).join('')}
-          </div>
         </div>
       </div>
     `;
@@ -318,17 +306,13 @@ export function mountBlof(container, onExit) {
         await roomClient.blofAction({ op: 'continue' });
       };
     }
-
-    container.querySelectorAll('[data-blreact]').forEach(btn => {
-      btn.onclick = () => { sound.playPop(); roomClient.sendReaction(btn.dataset.blreact); };
-    });
   }
 
   render();
   return () => {
+    setMyTurnEdgeGlow(false);
     clearInterval(countdownInterval);
-    for (const t of reactionTimers) clearTimeout(t);
     unsub();
-    unsubReact();
+    cleanupChat();
   };
 }

@@ -1,5 +1,6 @@
 import { GAMES_CATALOG } from './data/games-data.js';
 import { sound } from './sound.js';
+import { setMyTurnEdgeGlow } from './ui-helpers.js';
 import { roomClient } from './room-client.js';
 import {
   getOrCreateTableSession,
@@ -20,7 +21,7 @@ import { mountVampir } from './games/vampir.js';
 import { mountHafiza } from './games/hafiza.js';
 import { mountRoomLobby } from './games/room-lobby.js?v=22';
 import { mountKimDahaCokLive } from './games/kim-daha-cok.js';
-import { mountPisti } from './games/pisti.js?v=23';
+import { mountPisti } from './games/pisti.js?v=25';
 import { mountAmiral } from './games/amiral.js';
 import { mountBlof } from './games/blof.js';
 import { mountAdminPanel } from './games/admin-panel.js';
@@ -107,6 +108,7 @@ function updateTopbarSession() {
 }
 
 function unmountGame() {
+  setMyTurnEdgeGlow(false);
   if (typeof cleanupActiveGame === 'function') {
     cleanupActiveGame();
     cleanupActiveGame = null;

@@ -11,21 +11,16 @@ import {
   renderTauntPointHandSvg,
   renderKissBackHandSvg,
 } from '../characters.js?v=21';
-import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
+import {
+  escapeHtml,
+  renderGameHeader,
+  bindHeaderActions,
+  setMyTurnEdgeGlow,
+  renderTurnBanner,
+  mountLiveChatWidget,
+} from '../ui-helpers.js';
 
 const STYLE_KEY = 'masaoyun_pisti_style_v1';
-const PISTI_REACTIONS = [
-  'Ağlama oyna',
-  'Kağıt mı sayıyorsun',
-  'Kolaydı',
-  'Çaylar senden',
-  'Boşuna uğraşma',
-  'Uyuma oyna',
-  'Yandın bittin',
-  'Böyle mi oynanır',
-  'Sıradaki gelsin',
-];
-const PISTI_EMOJIS = ['😏', '🔥', '☕', '😎', '🫣', '👏', '😂', '💀'];
 
 export function mountPisti(container, onExit) {
   let selectedCardId = null;
@@ -35,8 +30,6 @@ export function mountPisti(container, onExit) {
   let lastRedealId = 0;
   let lastSummaryKey = '';
   let errorMsg = '';
-  let chatOpen = false;
-  let reactionTimers = [];
   let lastTickSec = -1;
 
   // Opening / mid-hand staggered dealing choreography
@@ -499,24 +492,7 @@ export function mountPisti(container, onExit) {
   }
 
   const unsub = roomClient.subscribe(handleIncomingRoom);
-  const unsubReact = roomClient.subscribeReactions((reaction) => {
-    const slot = container.querySelector('#pisti-reaction-toast-slot');
-    if (!slot) return;
-    if (reaction.playerId !== roomClient.playerId) sound.playPop();
-    const isMine = reaction.playerId === roomClient.playerId;
-    const isEmoji = PISTI_EMOJIS.includes(reaction.text);
-    const bubble = document.createElement('div');
-    bubble.className = `table-react-bubble ${isMine ? 'from-me' : 'from-opp'} ${isEmoji ? 'is-emoji-react' : ''}`;
-    bubble.innerHTML = isEmoji
-      ? `<span class="react-sender">${escapeHtml(reaction.name)}</span> <span class="react-emoji-anim">${escapeHtml(reaction.text)}</span>`
-      : `<span class="react-sender">${escapeHtml(reaction.name)}</span> ${escapeHtml(reaction.text)}`;
-    slot.innerHTML = '';
-    slot.appendChild(bubble);
-    const t = setTimeout(() => {
-      if (bubble.parentNode === slot) bubble.remove();
-    }, 2400);
-    reactionTimers.push(t);
-  });
+  const cleanupChat = mountLiveChatWidget(roomClient);
 
   async function playCard(cardId, asBluff = false) {
     errorMsg = '';
@@ -796,6 +772,7 @@ export function mountPisti(container, onExit) {
 
     // HAND SUMMARY OR MATCH OVER
     if ((g.phase === 'handSummary' || g.phase === 'matchOver') && !activeFx) {
+      setMyTurnEdgeGlow(false);
       const isOver = g.phase === 'matchOver';
       const b = g.handBreakdown || [];
       const pts0 = b[0]?.total || 0;
@@ -893,27 +870,33 @@ export function mountPisti(container, onExit) {
     }
 
     // LIVE FELT TABLE
+    const isBluffMyDecision = g.phase === 'bluffChallenge' && g.pendingBluff?.challengerId === myId;
+    setMyTurnEdgeGlow(isMyTurn || isBluffMyDecision);
     const activeSideIdx = activePlayer ? activePlayer.teamIdx : -1;
     const topCardAnimClass = activeFx?.kind === 'calm' ? 'card-calm-glide' : '';
+    const turnBannerLabel = isDealing
+      ? 'Kartlar dağıtılıyor...'
+      : isBluffMyDecision
+        ? 'KARAR SENDE · İNAN VEYA AÇ'
+        : isMyTurn
+          ? 'SIRA SENDE'
+          : `Sıra: ${activePlayer?.name || ''}`;
 
     container.innerHTML = `
       <div>
         ${renderGameHeader('pisti', `Pişti · ${g.isTeamMode ? 'Eşli' : '2 Kişi'}`, { showMenu: true })}
 
         <div class="pisti-felt-table">
-          <div id="pisti-reaction-toast-slot" class="table-react-slot" aria-live="polite"></div>
+          ${renderTurnBanner({
+            isMyTurn: isMyTurn || isBluffMyDecision,
+            label: turnBannerLabel,
+            timerId: 'pisti-turn-timer',
+            remSec: isDealing ? null : remSec,
+            theme: 'dark',
+          })}
 
-          <!-- Minimal Top Bar: Turn indicator + Live 10s timer + Sakin / Sert toggle -->
-          <div class="pisti-top-minimal">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span class="pisti-turn-indicator ${isMyTurn ? 'my-turn' : ''}">
-                ${isDealing ? 'Dağıtılıyor' : isMyTurn ? 'Sıra sende' : escapeHtml(activePlayer?.name || '')}
-              </span>
-              <span id="pisti-turn-timer" class="turn-countdown-pill ${remSec !== null && remSec <= 3 ? 'urgent' : ''} ${remSec === null || isDealing ? 'hidden' : ''}">
-                ${remSec !== null ? `${remSec}s` : '10s'}
-              </span>
-            </div>
-
+          <!-- Minimal Style Bar: Sakin / Sert toggle -->
+          <div class="pisti-top-minimal" style="justify-content:flex-end;">
             <div class="minimal-seg" role="group" aria-label="Atış tarzı">
               <button type="button" id="btn-style-sakin" class="${playStyle === 'sakin' ? 'active' : ''}">Sakin</button>
               <button type="button" id="btn-style-hirsli" class="${playStyle === 'hirsli' ? 'active' : ''}">Sert</button>
@@ -1032,34 +1015,6 @@ export function mountPisti(container, onExit) {
               <button id="btn-play-bluff" class="btn btn-berry" type="button">Blöf At</button>
             </div>
           ` : ''}
-
-          <div class="pisti-chat-dock">
-            ${chatOpen ? `
-              <div class="pisti-chat-popover" role="dialog" aria-label="Hızlı sohbet ve ifadeler">
-                <div class="pisti-chat-popover-head">
-                  <span>Hızlı Tepkiler</span>
-                  <button type="button" id="btn-pisti-chat-close" class="pisti-chat-close" aria-label="Kapat">×</button>
-                </div>
-                <div class="pisti-emoji-row" role="group" aria-label="Hareketli emojiler">
-                  ${PISTI_EMOJIS.map((em, idx) => `
-                    <button type="button" class="pisti-emoji-btn" style="--emo-idx:${idx}" data-react="${escapeHtml(em)}" aria-label="${escapeHtml(em)}">${em}</button>
-                  `).join('')}
-                </div>
-                <div class="pisti-phrase-grid" role="group" aria-label="Sohbet ifadeleri">
-                  ${PISTI_REACTIONS.map(txt => `
-                    <button type="button" class="quick-react-pill" data-react="${escapeHtml(txt)}">${escapeHtml(txt)}</button>
-                  `).join('')}
-                </div>
-              </div>
-            ` : ''}
-
-            <button type="button" id="btn-pisti-chat-toggle" class="pisti-chat-trigger ${chatOpen ? 'open' : ''}" aria-expanded="${chatOpen}">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M21 12a8 8 0 0 1-8 8H6l-3 2.5V12a8 8 0 1 1 18 0Z"/>
-              </svg>
-              <span>Sohbet</span>
-            </button>
-          </div>
         </div>
       </div>
     `;
@@ -1109,32 +1064,6 @@ export function mountPisti(container, onExit) {
     if (acceptBtn) acceptBtn.onclick = () => decideBluff('accept');
     const openBtn = container.querySelector('#btn-bluff-open');
     if (openBtn) openBtn.onclick = () => decideBluff('challenge');
-
-    const chatToggleBtn = container.querySelector('#btn-pisti-chat-toggle');
-    if (chatToggleBtn) {
-      chatToggleBtn.onclick = () => {
-        sound.playPop();
-        chatOpen = !chatOpen;
-        render();
-      };
-    }
-    const chatCloseBtn = container.querySelector('#btn-pisti-chat-close');
-    if (chatCloseBtn) {
-      chatCloseBtn.onclick = () => {
-        sound.playPop();
-        chatOpen = false;
-        render();
-      };
-    }
-
-    container.querySelectorAll('[data-react]').forEach(btn => {
-      btn.onclick = () => {
-        sound.playPop();
-        roomClient.sendReaction(btn.dataset.react);
-        chatOpen = false;
-        render();
-      };
-    });
   }
 
   if (roomClient.roomState?.game?.type === 'pisti') {
@@ -1144,12 +1073,12 @@ export function mountPisti(container, onExit) {
   }
 
   return () => {
+    setMyTurnEdgeGlow(false);
     clearInterval(countdownInterval);
     clearFxTimers();
     clearDealTimers();
-    for (const t of reactionTimers) clearTimeout(t);
     if (fxPortal.parentNode) fxPortal.remove();
     unsub();
-    unsubReact();
+    cleanupChat();
   };
 }

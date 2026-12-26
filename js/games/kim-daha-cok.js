@@ -1,9 +1,16 @@
 import { sound, burstConfetti } from '../sound.js';
 import { roomClient } from '../room-client.js';
-import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
+import {
+  escapeHtml,
+  renderGameHeader,
+  bindHeaderActions,
+  setMyTurnEdgeGlow,
+  mountLiveChatWidget,
+} from '../ui-helpers.js';
 
 // Live Multi-Phone Secret Voting Game ("Kim Daha Çok?")
 export function mountKimDahaCokLive(container, onExit) {
+  const cleanupChat = mountLiveChatWidget(roomClient);
   let unsub = roomClient.subscribe((room) => {
     if (!room.game || room.game.type !== 'kim-daha-cok') {
       onExit();
@@ -52,6 +59,7 @@ export function mountKimDahaCokLive(container, onExit) {
     const players = roomClient.roomState.players || [];
     const prompt = g.prompts[g.pIndex] || '';
     const myVote = g.votes?.[roomClient.playerId];
+    setMyTurnEdgeGlow(!g.revealed && !myVote);
     const votedCount = Object.keys(g.votes || {}).length;
     const isHost = roomClient.playerId === g.hostId;
 
@@ -124,5 +132,9 @@ export function mountKimDahaCokLive(container, onExit) {
   }
 
   render();
-  return () => { if (unsub) unsub(); };
+  return () => {
+    setMyTurnEdgeGlow(false);
+    if (unsub) unsub();
+    cleanupChat();
+  };
 }

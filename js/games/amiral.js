@@ -1,9 +1,15 @@
 import { sound, burstConfetti } from '../sound.js';
 import { roomClient } from '../room-client.js';
-import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
+import {
+  escapeHtml,
+  renderGameHeader,
+  bindHeaderActions,
+  setMyTurnEdgeGlow,
+  renderTurnBanner,
+  mountLiveChatWidget,
+} from '../ui-helpers.js';
 
 const GRID_SIZE = 8;
-const AMIRAL_REACTIONS = ['İsabet', 'Şans', 'Yaklaştın', 'Eyvah', 'Tebrikler'];
 
 function canPlaceLocal(ships, row, col, size, horizontal, ignoreId) {
   const occupied = new Set();
@@ -47,7 +53,6 @@ export function mountAmiral(container, onExit) {
   let horizontal = true;
   let lastEventAt = 0;
   let errorMsg = '';
-  let reactionTimers = [];
   let lastTickSec = -1;
 
   let countdownInterval = setInterval(() => {
@@ -97,18 +102,7 @@ export function mountAmiral(container, onExit) {
     render();
   });
 
-  const unsubReact = roomClient.subscribeReactions((reaction) => {
-    const slot = container.querySelector('#amiral-react-slot');
-    if (!slot) return;
-    if (reaction.playerId !== roomClient.playerId) sound.playPop();
-    const bubble = document.createElement('div');
-    bubble.className = 'table-react-bubble';
-    bubble.innerHTML = `<span class="react-sender">${escapeHtml(reaction.name)}</span> ${escapeHtml(reaction.text)}`;
-    slot.innerHTML = '';
-    slot.appendChild(bubble);
-    const t = setTimeout(() => { if (bubble.parentNode === slot) bubble.remove(); }, 2400);
-    reactionTimers.push(t);
-  });
+  const cleanupChat = mountLiveChatWidget(roomClient);
 
   function render() {
     const g = roomClient.roomState?.game;
@@ -124,6 +118,7 @@ export function mountAmiral(container, onExit) {
 
     // SETUP PHASE: Private Fleet Placement
     if (g.phase === 'setup') {
+      setMyTurnEdgeGlow(false);
       if (!localFleet) {
         localFleet = (g.myFleet || []).map(s => ({ ...s, cells: s.cells.map(p => [...p]) }));
         selectedShipId = localFleet[0]?.id || null;
@@ -223,6 +218,7 @@ export function mountAmiral(container, onExit) {
     // PLAYING & GAME OVER
     const isOver = g.phase === 'over';
     const isMyTurn = !isOver && g.activePlayerId === myId;
+    setMyTurnEdgeGlow(isMyTurn);
     const remSec = g.turnDeadlineAt && !isOver ? Math.max(0, Math.ceil((g.turnDeadlineAt - Date.now()) / 1000)) : null;
     const winner = g.seated.find(p => p.id === g.winnerId);
     const myFleetCells = new Set();
@@ -241,17 +237,15 @@ export function mountAmiral(container, onExit) {
         ${renderGameHeader('amiral', 'Amiral Battı', { showMenu: true })}
 
         <div class="naval-battle-board">
-          <div id="amiral-react-slot" class="table-react-slot" aria-live="polite"></div>
+          ${renderTurnBanner({
+            isMyTurn,
+            label: isOver ? `${winner?.name || ''} Kazandı` : isMyTurn ? 'ATIŞ SIRASI SENDE' : `Sıra: ${opp?.name || ''}`,
+            timerId: 'amiral-turn-timer',
+            remSec,
+            theme: 'dark',
+          })}
 
-          <div class="pisti-top-minimal">
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span class="pisti-turn-indicator ${isMyTurn ? 'my-turn' : ''}">
-                ${isOver ? `${escapeHtml(winner?.name || '')} Kazandı` : isMyTurn ? 'Atış sırası sende' : `Sıra: ${escapeHtml(opp?.name || '')}`}
-              </span>
-              <span id="amiral-turn-timer" class="turn-countdown-pill ${remSec !== null && remSec <= 3 ? 'urgent' : ''} ${remSec === null ? 'hidden' : ''}">
-                ${remSec !== null ? `${remSec}s` : '10s'}
-              </span>
-            </div>
+          <div class="pisti-top-minimal" style="justify-content:center;">
             <span class="pisti-turn-indicator">
               Kalan · Sen: ${g.myRemainingShips} · ${escapeHtml(opp?.name || 'Rakip')}: ${g.oppRemainingShips}
             </span>
@@ -294,13 +288,7 @@ export function mountAmiral(container, onExit) {
               ${isHost ? `<button id="btn-am-rematch" class="btn btn-sage btn-lg" type="button">Rövanş</button>` : ''}
               <button id="btn-am-exit" class="btn btn-cream btn-lg" type="button">Odaya Dön</button>
             </div>
-          ` : `
-            <div class="quick-react-bar" role="group" aria-label="Hızlı tepkiler">
-              ${AMIRAL_REACTIONS.map(txt => `
-                <button type="button" class="quick-react-pill" data-amreact="${escapeHtml(txt)}">${escapeHtml(txt)}</button>
-              `).join('')}
-            </div>
-          `}
+          ` : ''}
         </div>
       </div>
     `;
@@ -317,10 +305,6 @@ export function mountAmiral(container, onExit) {
       });
     }
 
-    container.querySelectorAll('[data-amreact]').forEach(btn => {
-      btn.onclick = () => { sound.playPop(); roomClient.sendReaction(btn.dataset.amreact); };
-    });
-
     const rematchBtn = container.querySelector('#btn-am-rematch');
     if (rematchBtn) rematchBtn.onclick = async () => { sound.playPop(); await roomClient.amiralAction({ op: 'rematch' }); };
     const exitBtn = container.querySelector('#btn-am-exit');
@@ -329,9 +313,9 @@ export function mountAmiral(container, onExit) {
 
   render();
   return () => {
+    setMyTurnEdgeGlow(false);
     clearInterval(countdownInterval);
-    for (const t of reactionTimers) clearTimeout(t);
     unsub();
-    unsubReact();
+    cleanupChat();
   };
 }

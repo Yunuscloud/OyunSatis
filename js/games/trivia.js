@@ -1,7 +1,14 @@
 import { TRIVIA_QUESTIONS, shuffle } from '../data/games-data.js';
 import { sound, burstConfetti } from '../sound.js';
 import { roomClient } from '../room-client.js';
-import { escapeHtml, renderGameHeader, renderInlineGuide, bindHeaderActions } from '../ui-helpers.js';
+import {
+  escapeHtml,
+  renderGameHeader,
+  renderInlineGuide,
+  bindHeaderActions,
+  setMyTurnEdgeGlow,
+  mountLiveChatWidget,
+} from '../ui-helpers.js';
 
 export function mountTrivia(container, onExit, options = {}) {
   const isLiveRoom = Boolean(options.liveRoom);
@@ -26,6 +33,7 @@ export function mountTrivia(container, onExit, options = {}) {
   };
 
   let unsub = null;
+  let cleanupChat = null;
   let reportedMatchId = '';
 
   function clearTimer() {
@@ -161,6 +169,7 @@ export function mountTrivia(container, onExit, options = {}) {
   }
 
   if (isLiveRoom) {
+    cleanupChat = mountLiveChatWidget(roomClient);
     unsub = roomClient.subscribe((room) => {
       if (!room.game) { onExit(); return; }
       syncFromLive(room);
@@ -288,6 +297,7 @@ export function mountTrivia(container, onExit, options = {}) {
       const q = state.questions[state.qIndex];
       if (!q) return;
       const myChosen = isLiveRoom ? state.answers[roomClient.playerId] : null;
+      setMyTurnEdgeGlow(isLiveRoom && myChosen === undefined);
       const answeredCount = Object.keys(state.answers).length;
       const totalPlayers = roomClient.roomState.players.length || 1;
       const diffLabel = q.diff === 'kolay' ? 'Kolay' : q.diff === 'zor' ? 'Zor' : 'Orta';
@@ -337,6 +347,7 @@ export function mountTrivia(container, onExit, options = {}) {
     }
 
     if (state.phase === 'finished') {
+      setMyTurnEdgeGlow(false);
       const playersList = isLiveRoom
         ? [...roomClient.roomState.players].sort((a, b) => (state.scores[b.id] || 0) - (state.scores[a.id] || 0))
         : [];
@@ -412,7 +423,9 @@ export function mountTrivia(container, onExit, options = {}) {
 
   render();
   return () => {
+    setMyTurnEdgeGlow(false);
     clearTimer();
     if (unsub) unsub();
+    if (cleanupChat) cleanupChat();
   };
 }
