@@ -515,6 +515,7 @@ const server = http.createServer(async (req, res) => {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',
+        'X-Accel-Buffering': 'no',
       });
       const client = { res, playerId };
       room.clients.add(client);
@@ -674,7 +675,7 @@ const server = http.createServer(async (req, res) => {
           const result = playPistiCard(room.game, playerId, body.cardId, Boolean(body.asBluff), body.playStyle || 'hirsli');
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordPistiVictory(room);
-          const extra = room.game.lastEvent?.type === 'pisti' || room.game.lastEvent?.type === 'doublePisti' ? 5000 : 0;
+          const extra = room.game.lastEvent?.type === 'pisti' || room.game.lastEvent?.type === 'doublePisti' ? 3000 : 0;
           scheduleTurnTimeout(room, extra);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });

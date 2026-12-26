@@ -2757,10 +2757,11 @@ body.drawing-lock {
     height: 36px;
   }
   .fp-resting-right-hand {
-    right: -14px;
-    bottom: -38px;
-    width: 76px;
-    height: 88px;
+    right: -22px;
+    bottom: -44px;
+    width: 70px;
+    height: 80px;
+    opacity: 0.84;
   }
 }
 
@@ -4278,8 +4279,9 @@ body.drawing-lock {
 }
 
 .taunt-hand-anim.stage-beckon .taunt-index-finger {
+  transform-box: view-box;
   transform-origin: 72px 86px;
-  animation: tauntFingerBeckon 0.65s ease-in-out 2;
+  animation: tauntFingerBeckon 0.6s ease-in-out 2;
 }
 
 @keyframes tauntAimRise {
@@ -4409,16 +4411,42 @@ body.drawing-lock {
 
 
 /* ==========================================================================
-   V20 Additions: Spotlight Dimming, Clear Top Action Titles & Slower Pacing
+   V21 Additions: Mobile-Safe Fixed Viewport FX Portal, Balanced Pacing & Sizing
    ========================================================================== */
 
+.pisti-fx-portal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 12px) 14px env(safe-area-inset-bottom, 12px);
+  transform: translateZ(0);
+  -webkit-transform: translateZ(0);
+}
+
+.pisti-fx-portal.active {
+  display: flex;
+}
+
+.pisti-fx-portal .pisti-fx-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+
 .pisti-flip-overlay.spotlight-fx {
-  background: radial-gradient(circle at 50% 48%, rgba(14, 42, 31, 0.78) 0%, rgba(5, 15, 11, 0.94) 82%);
-  backdrop-filter: blur(2.5px);
-  -webkit-backdrop-filter: blur(2.5px);
-  padding: 18px;
-  gap: 14px;
-  animation: spotlightFadeIn 0.35s ease both;
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle at 50% 48%, rgba(14, 42, 31, 0.84) 0%, rgba(5, 14, 10, 0.95) 84%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  gap: 12px;
+  animation: spotlightFadeIn 0.22s ease both;
 }
 
 @keyframes spotlightFadeIn {
@@ -4429,64 +4457,93 @@ body.drawing-lock {
 .pisti-fx-title {
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: clamp(1.1rem, 4.2vw, 1.4rem);
+  font-size: clamp(1.05rem, 4.2vw, 1.38rem);
   letter-spacing: 0.03em;
   color: #FCE9B3;
-  background: rgba(10, 26, 20, 0.92);
-  border: 2px solid rgba(224, 182, 84, 0.72);
+  background: rgba(10, 26, 20, 0.94);
+  border: 2px solid rgba(224, 182, 84, 0.78);
   border-radius: 999px;
   padding: 6px 20px;
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
-  animation: viewPop 0.32s var(--ease-bounce) both;
+  text-align: center;
+  max-width: 92vw;
+  animation: viewPop 0.24s var(--ease-bounce) both;
 }
 
-/* Slower, clearer pacing for every gesture */
+/* Crisp, readable pacing (~2.15s - 2.85s total per celebration) */
 .ring-reach-open-hand {
-  animation-duration: 1.05s;
+  animation-duration: 0.6s;
+  will-change: transform, opacity;
 }
 
 .ring-target-hand.formed {
-  animation-duration: 0.95s;
+  animation-duration: 0.62s;
+  will-change: transform, opacity;
 }
 
 .ring-slapper-hand.impact {
-  animation-duration: 1.05s;
+  animation-duration: 0.68s;
+  will-change: transform, opacity;
 }
 
 .hf-partner-hand,
 .hf-actor-hand {
-  transition-duration: 0.65s;
+  transition-duration: 0.42s;
+  will-change: transform;
 }
 
 .kiss-back-hand {
-  animation-duration: 1.2s;
+  animation-duration: 0.62s;
+  will-change: transform, opacity;
 }
 
 .kiss-back-hand.presented {
-  animation-duration: 1.8s;
+  animation-duration: 1.05s;
+  will-change: transform;
 }
 
 .taunt-hand-anim.stage-aim {
-  animation-duration: 1.0s;
+  animation-duration: 0.52s;
+  will-change: transform, opacity;
 }
 
 .taunt-hand-anim.stage-beckon .taunt-index-finger {
-  animation-duration: 0.9s;
-  animation-iteration-count: 3;
+  animation-duration: 0.6s;
+  animation-iteration-count: 2;
+  will-change: transform;
 }
 
 .muhur-hand-anim.hover {
-  animation-duration: 1.25s;
+  animation-duration: 0.58s;
+  will-change: transform, opacity;
 }
 
 .muhur-hand-anim.stamped {
-  animation-duration: 0.95s;
+  animation-duration: 0.52s;
+  will-change: transform;
 }
 
 .knock-fist-hand {
-  animation-duration: 1.35s;
+  animation-duration: 0.9s;
+  will-change: transform, opacity;
 }
 
 .salute-hand-anim {
-  animation-duration: 1.4s;
+  animation-duration: 0.95s;
+  will-change: transform, opacity;
+}
+
+@media (max-width: 480px) {
+  .ring-slap-arena,
+  .muhur-arena,
+  .kiss-arena,
+  .taunt-arena,
+  .highfive-arena {
+    transform: scale(0.9);
+    transform-origin: center center;
+  }
+  .pisti-clean-badge {
+    font-size: 1.32rem;
+    padding: 7px 18px;
+  }
 }

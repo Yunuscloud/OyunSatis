@@ -10,7 +10,7 @@ import {
   saveProfileConfig,
   renderProfileCustomizerHtml,
   renderPlayerChipHtml,
-} from '../characters.js';
+} from '../characters.js?v=21';
 
 const GAMES_WITH_HANDS = new Set(['pisti']);
 

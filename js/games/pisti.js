@@ -10,7 +10,7 @@ import {
   renderSaluteHandSvg,
   renderTauntPointHandSvg,
   renderKissBackHandSvg,
-} from '../characters.js';
+} from '../characters.js?v=21';
 import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
 
 const STYLE_KEY = 'masaoyun_pisti_style_v1';
@@ -52,6 +52,37 @@ export function mountPisti(container, onExit) {
       sound.playTick();
     }
   }, 250);
+
+  const PISTI_FX_KINDS = new Set([
+    'partnerRingSlap',
+    'partnerHighFive',
+    'elOpturme',
+    'gelGel',
+    'muhurBasma',
+    'tableKnockSweep',
+    'twoFingerSalute',
+    'pistiFlip',
+  ]);
+
+  // Persistent fixed viewport portal for animations — NEVER wiped by table render()
+  // and NEVER clipped by overflow:hidden or mobile GPU transform bugs!
+  const fxPortal = document.createElement('div');
+  fxPortal.id = 'pisti-fx-portal';
+  fxPortal.className = 'pisti-fx-portal';
+  fxPortal.setAttribute('aria-live', 'polite');
+  document.body.appendChild(fxPortal);
+
+  function renderFxPortal() {
+    if (!activeFx) {
+      if (fxPortal.innerHTML !== '') fxPortal.innerHTML = '';
+      fxPortal.classList.remove('active', 'spotlight-mode');
+      return;
+    }
+    const isSpotlight = PISTI_FX_KINDS.has(activeFx.kind);
+    fxPortal.classList.add('active');
+    fxPortal.classList.toggle('spotlight-mode', isSpotlight);
+    fxPortal.innerHTML = renderFxOverlay();
+  }
 
   function clearFxTimers() {
     for (const t of fxTimers) clearTimeout(t);
@@ -122,212 +153,231 @@ export function mountPisti(container, onExit) {
   }
 
   function triggerEventFx(ev, myId) {
-    clearFxTimers();
     if (!ev) return;
+
+    const isIncomingPisti = ev.type === 'pisti' || ev.type === 'doublePisti';
+    // Never let a routine card play/capture cancel an active Pişti celebration!
+    if (activeFx && PISTI_FX_KINDS.has(activeFx.kind) && !isIncomingPisti) {
+      return;
+    }
+
+    clearFxTimers();
 
     const fromMe = ev.byId === myId;
     const isHard = ev.style !== 'sakin';
 
-    if (ev.type === 'pisti' || ev.type === 'doublePisti') {
+    if (isIncomingPisti) {
       const anim = ev.pistiAnim || 'pistiFlip';
 
-      // TEAM PİŞTİ #1: Slow, deliberate 3-Beat OK-Ring Slap (~4.8s)
+      // TEAM PİŞTİ #1: Clear 3-Beat OK-Ring Slap (~2.85s)
       if (anim === 'partnerRingSlap') {
         sound.playFlip();
         activeFx = { kind: 'partnerRingSlap', event: ev, stage: 'reach', fromMe };
-        render();
+        renderFxPortal();
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           activeFx.stage = 'ring';
           sound.playPop();
-          render();
-        }, 1100);
+          renderFxPortal();
+        }, 650);
 
         const t2 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           activeFx.stage = 'slap';
           sound.playPalmSlap();
           burstConfetti();
-          render();
-        }, 2500);
+          renderFxPortal();
+          triggerTableShake('heavy');
+        }, 1400);
 
         const t3 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
+            renderFxPortal();
             render();
           }
-        }, 4800);
+        }, 2850);
 
         fxTimers.push(t1, t2, t3);
         return;
       }
 
-      // TEAM PİŞTİ #2: Slow Partner High-Five Clap (~4.4s)
+      // TEAM PİŞTİ #2: Partner High-Five Clap (~2.2s)
       if (anim === 'partnerHighFive') {
         sound.playFlip();
         activeFx = { kind: 'partnerHighFive', event: ev, stage: 'reach', fromMe };
-        render();
+        renderFxPortal();
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           activeFx.stage = 'clap';
           sound.playPalmSlap();
           burstConfetti();
-          render();
-        }, 1250);
+          renderFxPortal();
+          triggerTableShake('heavy');
+        }, 650);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
+            renderFxPortal();
             render();
           }
-        }, 4400);
+        }, 2200);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // EL ÖPTÜRME (Ağalık Hareketi — ~4.5s)
+      // EL ÖPTÜRME (Ağalık Hareketi — ~2.25s)
       if (anim === 'elOpturme') {
         sound.playFlip();
         activeFx = { kind: 'elOpturme', event: ev, stage: 'extend', fromMe };
-        render();
+        renderFxPortal();
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           activeFx.stage = 'present';
           sound.playPistiFlipReveal();
           burstConfetti();
-          render();
-        }, 1300);
+          renderFxPortal();
+        }, 650);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
+            renderFxPortal();
             render();
           }
-        }, 4500);
+        }, 2250);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // GEL GEL (Kışkırtıcı Parmak — ~4.5s)
+      // GEL GEL (Kışkırtıcı Parmak — ~2.3s)
       if (anim === 'gelGel' || anim === 'provocativeChallenge') {
         sound.playFlip();
         activeFx = { kind: 'gelGel', event: ev, stage: 'raise', fromMe };
-        render();
+        renderFxPortal();
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           activeFx.stage = 'beckon';
           sound.playTableDoubleKnock();
           burstConfetti();
-          render();
-        }, 1100);
+          renderFxPortal();
+        }, 550);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
+            renderFxPortal();
             render();
           }
-        }, 4500);
+        }, 2300);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // MÜHÜR BASMA (Alnına Yapıştır — ~4.6s)
+      // MÜHÜR BASMA (Hover -> Ağır Mühür — ~2.15s)
       if (anim === 'muhurBasma') {
         sound.playFlip();
         activeFx = { kind: 'muhurBasma', event: ev, stage: 'hover', fromMe };
-        render();
+        renderFxPortal();
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           activeFx.stage = 'stamp';
           sound.playHeavySlam();
           burstConfetti();
-          render();
-        }, 1400);
+          renderFxPortal();
+          triggerTableShake('heavy');
+        }, 650);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
+            renderFxPortal();
             render();
           }
-        }, 4600);
+        }, 2150);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // 2-PLAYER PİŞTİ: Masaya Tık-Tık (~4.3s)
+      // 2-PLAYER PİŞTİ: Masaya Tık-Tık (~2.2s)
       if (anim === 'tableKnockSweep') {
         sound.playHeavySlam();
         activeFx = { kind: 'tableKnockSweep', event: ev, stage: 'knock', fromMe };
-        render();
+        renderFxPortal();
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           sound.playTableDoubleKnock();
           burstConfetti();
-        }, 700);
+        }, 420);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
+            renderFxPortal();
             render();
           }
-        }, 4300);
+        }, 2200);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // 2-PLAYER PİŞTİ: İki Parmak Selam (~4.3s)
+      // 2-PLAYER PİŞTİ: İki Parmak Selam (~2.2s)
       if (anim === 'twoFingerSalute') {
         sound.playHeavySlam();
         activeFx = { kind: 'twoFingerSalute', event: ev, stage: 'salute', fromMe };
-        render();
+        renderFxPortal();
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           sound.playPistiFlipReveal();
           burstConfetti();
-        }, 750);
+        }, 450);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
+            renderFxPortal();
             render();
           }
-        }, 4300);
+        }, 2200);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // DEFAULT PİŞTİ: Ters Vur & 3D Çevir (~4.3s)
+      // DEFAULT PİŞTİ: Ters Vur & 3D Çevir (~2.25s)
       sound.playHeavySlam();
       activeFx = { kind: 'pistiFlip', event: ev, stage: 'facedown', fromMe };
-      render();
+      renderFxPortal();
+      triggerTableShake('heavy');
 
       const t1 = setTimeout(() => {
         if (!activeFx || activeFx.event.at !== ev.at) return;
         activeFx.stage = 'flipped';
         sound.playPistiFlipReveal();
         burstConfetti();
-        render();
-      }, 1250);
+        renderFxPortal();
+      }, 700);
 
       const t2 = setTimeout(() => {
         if (activeFx && activeFx.event.at === ev.at) {
           activeFx = null;
+          renderFxPortal();
           render();
         }
-      }, 4300);
+      }, 2250);
 
       fxTimers.push(t1, t2);
       return;
@@ -336,40 +386,39 @@ export function mountPisti(container, onExit) {
     if (ev.type === 'jokerSweep') {
       sound.playJokerSweep();
       activeFx = { kind: 'jokerSweep', event: ev, fromMe };
-      render();
+      renderFxPortal();
       fxTimers.push(setTimeout(() => {
         if (activeFx && activeFx.event.at === ev.at) {
           activeFx = null;
-          render();
+          renderFxPortal();
         }
-      }, 1320));
+      }, 1250));
       return;
     }
 
     if (ev.type === 'play' || ev.type === 'capture') {
       if (isHard) {
-        fxTimers.push(setTimeout(() => sound.playCardSlam(), 220));
+        fxTimers.push(setTimeout(() => sound.playCardSlam(), 200));
         if (ev.type === 'capture') {
-          fxTimers.push(setTimeout(() => sound.playFlip(), 420));
+          fxTimers.push(setTimeout(() => sound.playFlip(), 380));
         }
         activeFx = { kind: 'slam', event: ev, fromMe };
-        render();
+        renderFxPortal();
+        triggerTableShake('impact');
         fxTimers.push(setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
-            render();
+            renderFxPortal();
           }
-        }, 580));
+        }, 560));
       } else {
         sound.playFlip();
         activeFx = { kind: 'calm', event: ev, fromMe };
-        render();
         fxTimers.push(setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
-            render();
           }
-        }, 400));
+        }, 380));
       }
       return;
     }
@@ -383,6 +432,15 @@ export function mountPisti(container, onExit) {
       sound.playDramaticReveal();
       burstConfetti();
     }
+  }
+
+  function triggerTableShake(level) {
+    const tbl = container.querySelector('.pisti-felt-table');
+    if (!tbl) return;
+    const cls = level === 'heavy' ? 'table-heavy-shake' : 'table-impact-shake';
+    tbl.classList.remove('table-heavy-shake', 'table-impact-shake');
+    void tbl.offsetWidth;
+    tbl.classList.add(cls);
   }
 
   function handleIncomingRoom(room) {
@@ -413,17 +471,15 @@ export function mountPisti(container, onExit) {
     if (isNewRedeal) {
       lastRedealId = g.redealId;
       const waitMs = ev && (ev.type === 'pisti' || ev.type === 'doublePisti')
-        ? 2600
+        ? 2950
         : ev && ev.type === 'jokerSweep'
-          ? 1380
+          ? 1300
           : 600;
       runRedealSequence(waitMs);
       return;
     }
 
-    if (!isNewEvent) {
-      render();
-    }
+    render();
   }
 
   const unsub = roomClient.subscribe(handleIncomingRoom);
@@ -788,23 +844,13 @@ export function mountPisti(container, onExit) {
 
     // LIVE FELT TABLE
     const activeSideIdx = activePlayer ? activePlayer.teamIdx : -1;
-    const isHeavyFx = (activeFx?.kind === 'pistiFlip' && activeFx.stage === 'facedown')
-      || (activeFx?.kind === 'partnerRingSlap' && activeFx.stage === 'slap')
-      || (activeFx?.kind === 'partnerHighFive' && activeFx.stage === 'clap')
-      || (activeFx?.kind === 'muhurBasma' && activeFx.stage === 'stamp');
-    const tableShakeClass = isHeavyFx
-      ? 'table-heavy-shake'
-      : activeFx?.kind === 'slam'
-        ? 'table-impact-shake'
-        : '';
     const topCardAnimClass = activeFx?.kind === 'calm' ? 'card-calm-glide' : '';
 
     container.innerHTML = `
       <div>
         ${renderGameHeader('pisti', `Pişti · ${g.isTeamMode ? 'Eşli' : '2 Kişi'}`, { showMenu: true })}
 
-        <div class="pisti-felt-table ${tableShakeClass}">
-          ${renderFxOverlay()}
+        <div class="pisti-felt-table">
           <div id="pisti-reaction-toast-slot" class="table-react-slot" aria-live="polite"></div>
 
           <!-- Minimal Top Bar: Turn indicator + Live 10s timer + Sakin / Sert toggle -->
@@ -1011,6 +1057,7 @@ export function mountPisti(container, onExit) {
     clearFxTimers();
     clearDealTimers();
     for (const t of reactionTimers) clearTimeout(t);
+    if (fxPortal.parentNode) fxPortal.remove();
     unsub();
     unsubReact();
   };
