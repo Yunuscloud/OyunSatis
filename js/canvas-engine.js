@@ -155,11 +155,19 @@ export function renderDrawActions(canvas, actions) {
       if (act.p.length === 1) {
         ctx.arc(act.p[0][0], act.p[0][1], (act.w || 6) / 2, 0, Math.PI * 2);
         ctx.fill();
+      } else if (act.p.length === 2) {
+        ctx.moveTo(act.p[0][0], act.p[0][1]);
+        ctx.lineTo(act.p[1][0], act.p[1][1]);
+        ctx.stroke();
       } else {
         ctx.moveTo(act.p[0][0], act.p[0][1]);
-        for (let i = 1; i < act.p.length; i++) {
-          ctx.lineTo(act.p[i][0], act.p[i][1]);
+        for (let i = 1; i < act.p.length - 1; i++) {
+          const midX = (act.p[i][0] + act.p[i + 1][0]) / 2;
+          const midY = (act.p[i][1] + act.p[i + 1][1]) / 2;
+          ctx.quadraticCurveTo(act.p[i][0], act.p[i][1], midX, midY);
         }
+        const last = act.p[act.p.length - 1];
+        ctx.lineTo(last[0], last[1]);
         ctx.stroke();
       }
     }

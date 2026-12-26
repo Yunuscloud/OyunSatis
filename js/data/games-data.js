@@ -456,13 +456,43 @@ export const BEN_KIMIM_DECK = [
 ];
 
 export const DRAW_WORDS = [
-  'Kardan Adam', 'Gökkuşağı', 'Kahve Fincanı', 'Uçurtma', 'Gitar',
-  'Kelebek', 'Kamp Çadırı', 'Pizza Dilimi', 'Deniz Feneri', 'Bisiklet',
-  'Dondurma Külahı', 'Sıcak Hava Balonu', 'Kedi', 'Güneş Gözlüğü', 'Şemsiye',
-  'Doğum Günü Pastası', 'Vapur', 'Roket', 'Piyano', 'Kaktüs',
-  'Saat Kulesi', 'Hamburger', 'Kral Tacı', 'Mıknatıs', 'Balıkçı Teknesi',
-  'Teleskop', 'Kulaklık', 'Çay Bardağı', 'Lunapark Dönme Dolabı', 'Ahtapot',
+  // Tek kelimelik (çoğunluk — ~%85)
+  'Gitar', 'Kelebek', 'Bisiklet', 'Kedi', 'Şemsiye',
+  'Vapur', 'Roket', 'Piyano', 'Kaktüs', 'Hamburger',
+  'Mıknatıs', 'Teleskop', 'Kulaklık', 'Ahtapot', 'Uçurtma',
+  'Gökkuşağı', 'Elma', 'Muz', 'Çilek', 'Karpuz',
+  'Kiraz', 'Limon', 'Havuç', 'Mantar', 'Pizza',
+  'Simit', 'Pasta', 'Kahve', 'Dondurma', 'Tost',
+  'Köpek', 'Balık', 'Penguen', 'Zürafa', 'Fil',
+  'Aslan', 'Kaplumbağa', 'Baykuş', 'Yengeç', 'Arı',
+  'Örümcek', 'Koyun', 'Kurbağa', 'Araba', 'Uçak',
+  'Gemi', 'Tren', 'Helikopter', 'Traktör', 'Kaykay',
+  'Güneş', 'Yıldız', 'Bulut', 'Şimşek', 'Volkan',
+  'Palmiye', 'Gül', 'Kale', 'Köprü', 'Çadır',
+  'Gözlük', 'Şapka', 'Saat', 'Anahtar', 'Kilit',
+  'Mum', 'Ampul', 'Telefon', 'Kamera', 'Kitap',
+  'Kalem', 'Makas', 'Çekiç', 'Tarak', 'Ayna',
+  'Yastık', 'Süpürge', 'Kova', 'Çapa', 'Taç',
+  'Elmas', 'Balon', 'Hediye', 'Hayalet', 'Robot',
+  'Korsan', 'Uzaylı', 'Kupa', 'Keman', 'Davul',
+  'Mikrofon', 'Kibrit', 'Fener', 'Bavul', 'Çorap',
+  // Arada iki kelimelik klasikler (~%15)
+  'Kardan Adam', 'Deniz Feneri', 'Kamp Ateşi', 'Kum Saati', 'Buz Dağı',
+  'Çalar Saat', 'Diş Fırçası', 'Yel Değirmeni', 'Güneş Gözlüğü', 'Köpek Balığı',
+  'Deniz Yıldızı', 'Çay Bardağı', 'Uçan Halı', 'Sıcak Balon', 'Çöp Adam',
 ];
+
+export function pickDrawWordChoices(excludeWord = '') {
+  const singleWords = DRAW_WORDS.filter(w => !w.includes(' ') && w !== excludeWord);
+  const multiWords = DRAW_WORDS.filter(w => w.includes(' ') && w !== excludeWord);
+  const first = shuffle(singleWords)[0] || DRAW_WORDS[0];
+  // ~75% chance second choice is also single word, ~25% chance it's a 2-word classic
+  const secondPool = Math.random() < 0.25 && multiWords.length > 0
+    ? multiWords
+    : singleWords.filter(w => w !== first);
+  const second = shuffle(secondPool)[0] || DRAW_WORDS[1];
+  return shuffle([first, second]);
+}
 
 export const TRIVIA_QUESTIONS = [
   // KOLAY

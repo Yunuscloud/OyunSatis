@@ -1,4 +1,4 @@
-import { DRAW_WORDS, shuffle } from '../data/games-data.js';
+import { pickDrawWordChoices } from '../data/games-data.js';
 import {
   DRAW_PALETTE,
   BRUSH_SIZES,
@@ -66,8 +66,8 @@ function renderDrawingToolbar(tool, color, brushSize) {
             <span style="width:${Math.min(18, b.size + 4)}px; height:${Math.min(18, b.size + 4)}px;"></span>
           </button>
         `).join('')}
-        <button type="button" class="tool-btn" id="btn-draw-undo" title="Geri Al">Geri Al</button>
-        <button type="button" class="tool-btn" id="btn-draw-clear" title="Temizle">Temizle</button>
+        <button type="button" class="tool-btn" id="btn-draw-undo" title="Geri Al">Geri</button>
+        <button type="button" class="tool-btn" id="btn-draw-clear" title="Temizle">Sil</button>
       </div>
     </div>
 
@@ -101,7 +101,7 @@ function renderRankingRows(entries) {
   `;
 }
 
-// Çiz ve Bil — Exclusively Multi-Phone Live Drawing & Guessing
+// Çiz ve Bil — Mobile-First Multi-Phone Live Drawing & Guessing
 export function mountCizBil(container, onExit) {
   let state = {
     tool: 'brush', // brush | bucket | eraser
@@ -115,6 +115,13 @@ export function mountCizBil(container, onExit) {
   let mountedLiveKey = '';
   let reportedMatchId = '';
 
+  // Mobile-safe live stroke state (prevents SSE updates from wiping mid-stroke or causing jumps!)
+  let activePointerId = null;
+  let activeStroke = null;
+  let localActions = null;
+  let syncInFlight = false;
+  let pendingSync = false;
+
   function clearTimers() {
     if (liveTimerId) {
       clearInterval(liveTimerId);
@@ -122,61 +129,117 @@ export function mountCizBil(container, onExit) {
     }
   }
 
+  function setDrawingScrollLock(locked) {
+    document.documentElement.classList.toggle('drawing-lock', locked);
+    document.body.classList.toggle('drawing-lock', locked);
+  }
+
   function getTeamIndexForPlayer(players, playerId, teamCount) {
     const idx = players.findIndex(p => p.id === playerId);
     return idx >= 0 ? idx % teamCount : 0;
   }
 
-  function bindCanvasInteractions(canvas, getActions, commitActions) {
-    let drawing = false;
-    let currentStroke = null;
+  async function flushDrawerActions() {
+    if (syncInFlight) {
+      pendingSync = true;
+      return;
+    }
+    const cur = roomClient.roomState?.game;
+    if (!cur || cur.type !== 'ciz-bil' || cur.stage !== 'drawing' || !localActions) return;
+    syncInFlight = true;
+    pendingSync = false;
+    const snapshot = [...localActions];
+    try {
+      await roomClient.pushGameState({ ...cur, actions: snapshot });
+    } finally {
+      syncInFlight = false;
+      if (pendingSync) {
+        flushDrawerActions();
+      }
+    }
+  }
+
+  function bindCanvasInteractions(canvas) {
     canvas.classList.toggle('bucket-cursor', state.tool === 'bucket');
 
-    canvas.onpointerdown = async (e) => {
+    // Hard-block mobile Safari/Chrome scroll, pinch, and pull-to-refresh on the canvas
+    const blockTouchScroll = (e) => {
       e.preventDefault();
+    };
+    canvas.addEventListener('touchstart', blockTouchScroll, { passive: false });
+    canvas.addEventListener('touchmove', blockTouchScroll, { passive: false });
+    canvas.addEventListener('touchend', blockTouchScroll, { passive: false });
+
+    const getBaseActions = () => {
+      if (localActions !== null) return localActions;
+      return roomClient.roomState?.game?.actions || [];
+    };
+
+    const drawPreview = () => {
+      const base = getBaseActions();
+      renderDrawActions(canvas, activeStroke ? [...base, activeStroke] : base);
+    };
+
+    canvas.onpointerdown = (e) => {
+      // Ignore secondary touches (palm / 2nd finger) while drawing
+      if (activePointerId !== null) return;
+      if (e.button && e.button !== 0) return;
+      e.preventDefault();
+
       const [x, y] = pointerToCanvasCoords(canvas, e);
 
       if (state.tool === 'bucket') {
         sound.playPop();
-        const next = [...getActions(), { t: 'f', c: state.color, x, y }].slice(-120);
-        renderDrawActions(canvas, next);
-        await commitActions(next);
+        localActions = [...getBaseActions(), { t: 'f', c: state.color, x, y }].slice(-140);
+        renderDrawActions(canvas, localActions);
+        flushDrawerActions();
         return;
       }
 
-      drawing = true;
+      activePointerId = e.pointerId;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+
       const strokeColor = state.tool === 'eraser' ? '#FFFFFF' : state.color;
       const strokeW = state.tool === 'eraser' ? state.brushSize * 2.2 : state.brushSize;
-      currentStroke = { t: 's', c: strokeColor, w: strokeW, p: [[x, y]] };
-      renderDrawActions(canvas, [...getActions(), currentStroke]);
+      activeStroke = { t: 's', c: strokeColor, w: strokeW, p: [[x, y]] };
+      drawPreview();
     };
 
     canvas.onpointermove = (e) => {
-      if (!drawing || !currentStroke) return;
+      if (activePointerId === null || e.pointerId !== activePointerId || !activeStroke) return;
       e.preventDefault();
       const [x, y] = pointerToCanvasCoords(canvas, e);
-      const last = currentStroke.p[currentStroke.p.length - 1];
-      if (!last || Math.hypot(x - last[0], y - last[1]) >= 3) {
-        currentStroke.p.push([x, y]);
-        renderDrawActions(canvas, [...getActions(), currentStroke]);
+      const last = activeStroke.p[activeStroke.p.length - 1];
+      if (!last || Math.hypot(x - last[0], y - last[1]) >= 2.5) {
+        activeStroke.p.push([x, y]);
+        drawPreview();
       }
     };
 
-    const finish = async () => {
-      if (!drawing || !currentStroke) return;
-      drawing = false;
-      const committed = currentStroke;
-      currentStroke = null;
-      const next = [...getActions(), committed].slice(-120);
-      await commitActions(next);
+    const finishStroke = (e) => {
+      if (activePointerId === null || (e && e.pointerId !== activePointerId)) return;
+      if (e) {
+        try { canvas.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      activePointerId = null;
+      if (!activeStroke) return;
+      const committed = activeStroke;
+      activeStroke = null;
+      localActions = [...getBaseActions(), committed].slice(-140);
+      renderDrawActions(canvas, localActions);
+      flushDrawerActions();
     };
 
-    canvas.onpointerup = finish;
-    canvas.onpointercancel = finish;
-    canvas.onpointerleave = finish;
+    canvas.onpointerup = finishStroke;
+    canvas.onpointercancel = finishStroke;
   }
 
-  function bindToolbarButtons(root, getActions, commitActions, canvas) {
+  function bindToolbarButtons(root, canvas) {
+    const getBaseActions = () => {
+      if (localActions !== null) return localActions;
+      return roomClient.roomState?.game?.actions || [];
+    };
+
     root.querySelectorAll('[data-tool]').forEach(btn => {
       btn.onclick = () => {
         sound.playPop();
@@ -208,22 +271,23 @@ export function mountCizBil(container, onExit) {
 
     const undoBtn = root.querySelector('#btn-draw-undo');
     if (undoBtn) {
-      undoBtn.onclick = async () => {
-        const cur = getActions();
+      undoBtn.onclick = () => {
+        const cur = getBaseActions();
         if (!cur.length) return;
         sound.playPass();
-        const next = cur.slice(0, -1);
-        renderDrawActions(canvas, next);
-        await commitActions(next);
+        localActions = cur.slice(0, -1);
+        renderDrawActions(canvas, localActions);
+        flushDrawerActions();
       };
     }
 
     const clearBtn = root.querySelector('#btn-draw-clear');
     if (clearBtn) {
-      clearBtn.onclick = async () => {
+      clearBtn.onclick = () => {
         sound.playPass();
-        renderDrawActions(canvas, []);
-        await commitActions([]);
+        localActions = [];
+        renderDrawActions(canvas, localActions);
+        flushDrawerActions();
       };
     }
   }
@@ -236,7 +300,7 @@ export function mountCizBil(container, onExit) {
       const rem = Math.max(0, Math.ceil(((g.turnEndsAt || 0) - Date.now()) / 1000));
       const el = container.querySelector('#live-cb-timer');
       if (el) {
-        el.textContent = `${rem} sn`;
+        el.textContent = `${rem}s`;
         el.classList.toggle('urgent', rem <= 10);
       }
       if (rem <= 0 && roomClient.playerId === g.hostId) {
@@ -276,7 +340,7 @@ export function mountCizBil(container, onExit) {
     }
 
     const nextDrawerIdx = nextTurnNum % players.length;
-    const choices = shuffle(DRAW_WORDS).slice(0, 2);
+    const choices = pickDrawWordChoices(g.word);
     sound.playPop();
     await roomClient.pushGameState({
       ...g,
@@ -295,13 +359,19 @@ export function mountCizBil(container, onExit) {
 
   function renderLiveGame() {
     const g = roomClient.roomState?.game;
-    if (!g || g.type !== 'ciz-bil') { onExit(); return; }
+    if (!g || g.type !== 'ciz-bil') {
+      setDrawingScrollLock(false);
+      onExit();
+      return;
+    }
 
     const players = roomClient.roomState.players || [];
     const drawer = players[(g.drawerIdx || 0) % Math.max(1, players.length)] || players[0];
     const isDrawer = drawer && drawer.id === roomClient.playerId;
     const isHost = roomClient.playerId === g.hostId;
     const teamCount = g.playMode === 'teams3' ? 3 : g.playMode === 'teams2' ? 2 : 0;
+
+    setDrawingScrollLock(g.stage === 'drawing' && isDrawer);
 
     const buildRankEntries = () => {
       if (teamCount > 0) {
@@ -321,6 +391,10 @@ export function mountCizBil(container, onExit) {
 
     if (g.stage === 'chooseWord') {
       mountedLiveKey = 'chooseWord';
+      activePointerId = null;
+      activeStroke = null;
+      localActions = null;
+
       container.innerHTML = `
         <div class="view-enter">
           ${renderGameHeader('ciz-bil', 'Çiz ve Bil', { showMenu: true })}
@@ -328,7 +402,7 @@ export function mountCizBil(container, onExit) {
             <span class="player-count" style="margin:0 auto;">Tur ${(g.turnNum || 0) + 1} / ${(g.totalRounds || 2) * players.length}</span>
             ${isDrawer ? `
               <h3 style="margin:0; font-family:var(--font-display); font-size:1.65rem;">Çizme Sırası Sende</h3>
-              <p style="margin:0; color:var(--ink-secondary); font-weight:600;">2 kelimeden birini seç:</p>
+              <p style="margin:0; color:var(--ink-secondary); font-weight:600;">Bir kelime seç:</p>
               <div class="two-col" style="gap:10px;">
                 ${(g.wordChoices || []).map(w => `
                   <button type="button" class="btn btn-coral btn-lg btn-block" data-pickword="${escapeHtml(w)}">${escapeHtml(w)}</button>
@@ -336,7 +410,7 @@ export function mountCizBil(container, onExit) {
               </div>
             ` : `
               <h3 style="margin:0; font-family:var(--font-display); font-size:1.55rem;">${escapeHtml(drawer?.name || 'Çizer')} kelime seçiyor</h3>
-              <p style="margin:0; color:var(--ink-secondary); font-weight:600;">Seçtiğinde çizim tahtası canlı olarak açılacak.</p>
+              <p style="margin:0; color:var(--ink-secondary); font-weight:600;">Seçtiğinde çizim tahtası açılacak.</p>
             `}
           </div>
         </div>
@@ -346,6 +420,7 @@ export function mountCizBil(container, onExit) {
         btn.onclick = async () => {
           sound.playPop();
           const chosen = btn.dataset.pickword;
+          localActions = [];
           await roomClient.pushGameState({
             ...roomClient.roomState.game,
             stage: 'drawing',
@@ -364,6 +439,9 @@ export function mountCizBil(container, onExit) {
 
     if (g.stage === 'roundRank' || g.stage === 'finalRank') {
       mountedLiveKey = g.stage;
+      activePointerId = null;
+      activeStroke = null;
+      localActions = null;
       const isFinal = g.stage === 'finalRank';
       const entries = buildRankEntries();
       container.innerHTML = `
@@ -406,10 +484,19 @@ export function mountCizBil(container, onExit) {
     const existingCanvas = container.querySelector('#live-cb-canvas');
 
     if (mountedLiveKey === curLiveKey && existingCanvas) {
-      renderDrawActions(existingCanvas, g.actions || []);
+      // NEVER clobber the drawer's active finger stroke or un-synced strokes!
+      if (isDrawer) {
+        if (!activeStroke && !syncInFlight && !pendingSync && localActions === null) {
+          renderDrawActions(existingCanvas, g.actions || []);
+        }
+      } else {
+        renderDrawActions(existingCanvas, g.actions || []);
+      }
+
       const feedEl = container.querySelector('#live-guess-feed');
       if (feedEl) {
-        feedEl.innerHTML = (g.messages || []).slice(-6).map(m => `
+        const msgLimit = isDrawer ? 3 : 5;
+        feedEl.innerHTML = (g.messages || []).slice(-msgLimit).map(m => `
           <div class="guess-msg ${m.hit ? 'correct-hit' : ''}">
             <strong>${escapeHtml(m.name)}:</strong> ${escapeHtml(m.text)}
           </div>
@@ -427,19 +514,27 @@ export function mountCizBil(container, onExit) {
       }
       return;
     }
+
     mountedLiveKey = curLiveKey;
+    if (isDrawer) {
+      localActions = [...(g.actions || [])];
+    } else {
+      localActions = null;
+    }
+
+    const msgLimit = isDrawer ? 3 : 5;
 
     container.innerHTML = `
-      <div>
+      <div class="cb-live-wrap">
         ${renderGameHeader('ciz-bil', 'Çiz ve Bil', { showMenu: true })}
 
-        <div class="draw-studio-board">
+        <div class="draw-studio-board ${isDrawer ? 'drawer-compact' : ''}">
           <div class="draw-hud">
-            <span class="player-count">${escapeHtml(drawer?.name || '-')}</span>
             <div class="draw-word-pill" id="live-word-pill">
               ${isDrawer ? escapeHtml(g.word) : `${buildMaskedWord(g.word, revealCount)} (${g.word.length})`}
             </div>
-            <span id="live-cb-timer" class="timer-badge ${rem <= 10 ? 'urgent' : ''}" style="min-width:64px; height:38px; font-size:1rem;">${rem} sn</span>
+            <span id="live-cb-timer" class="timer-badge ${rem <= 10 ? 'urgent' : ''}" style="min-width:54px; height:36px; font-size:0.95rem;">${rem}s</span>
+            ${isDrawer ? `<button id="btn-live-end-turn" class="tool-btn" style="height:36px;" type="button">Bitir</button>` : `<span class="player-count">${escapeHtml(drawer?.name || '-')}</span>`}
           </div>
 
           <div class="draw-canvas-box">
@@ -448,19 +543,16 @@ export function mountCizBil(container, onExit) {
 
           ${isDrawer ? `
             ${renderDrawingToolbar(state.tool, state.color, state.brushSize)}
-            <button id="btn-live-end-turn" class="btn btn-honey btn-block" style="padding:10px;" type="button">
-              Turu Bitir
-            </button>
           ` : `
             <div id="live-close-hint" class="close-guess-toast ${state.closeHint ? '' : 'hidden'}">${escapeHtml(state.closeHint)}</div>
             <form id="live-guess-form" class="add-player-row">
-              <input id="live-guess-input" class="text-input" placeholder="${alreadyGuessed ? 'Doğru bildin, diğerleri bekleniyor...' : 'Tahminini yaz...'}" ${alreadyGuessed ? 'disabled' : ''} autocomplete="off" />
+              <input id="live-guess-input" class="text-input" enterkeyhint="send" placeholder="${alreadyGuessed ? 'Doğru bildin, diğerleri bekleniyor...' : 'Tahminini yaz...'}" ${alreadyGuessed ? 'disabled' : ''} autocomplete="off" />
               <button class="btn btn-coral" type="submit" ${alreadyGuessed ? 'disabled' : ''}>Gönder</button>
             </form>
           `}
 
-          <div class="guess-feed" id="live-guess-feed">
-            ${(g.messages || []).slice(-6).map(m => `
+          <div class="guess-feed ${isDrawer ? 'compact-feed' : ''}" id="live-guess-feed">
+            ${(g.messages || []).slice(-msgLimit).map(m => `
               <div class="guess-msg ${m.hit ? 'correct-hit' : ''}">
                 <strong>${escapeHtml(m.name)}:</strong> ${escapeHtml(m.text)}
               </div>
@@ -472,18 +564,13 @@ export function mountCizBil(container, onExit) {
 
     bindHeaderActions(container, 'ciz-bil', onExit, onExit);
     const canvas = container.querySelector('#live-cb-canvas');
-    renderDrawActions(canvas, g.actions || []);
+    renderDrawActions(canvas, isDrawer ? localActions : (g.actions || []));
 
     if (isDrawer) {
-      const getActs = () => roomClient.roomState?.game?.actions || [];
-      const commitActs = async (nextActions) => {
-        const cur = roomClient.roomState?.game;
-        if (!cur || cur.type !== 'ciz-bil') return;
-        await roomClient.pushGameState({ ...cur, actions: nextActions });
-      };
-      bindCanvasInteractions(canvas, getActs, commitActs);
-      bindToolbarButtons(container, getActs, commitActs, canvas);
-      container.querySelector('#btn-live-end-turn').onclick = finishLiveTurn;
+      bindCanvasInteractions(canvas);
+      bindToolbarButtons(container, canvas);
+      const endBtn = container.querySelector('#btn-live-end-turn');
+      if (endBtn) endBtn.onclick = finishLiveTurn;
     } else {
       const form = container.querySelector('#live-guess-form');
       if (form) {
@@ -559,12 +646,17 @@ export function mountCizBil(container, onExit) {
 
   startLiveClockSync();
   unsub = roomClient.subscribe((room) => {
-    if (!room.game || room.game.type !== 'ciz-bil') { onExit(); return; }
+    if (!room.game || room.game.type !== 'ciz-bil') {
+      setDrawingScrollLock(false);
+      onExit();
+      return;
+    }
     renderLiveGame();
   });
   renderLiveGame();
 
   return () => {
+    setDrawingScrollLock(false);
     clearTimers();
     if (unsub) unsub();
   };

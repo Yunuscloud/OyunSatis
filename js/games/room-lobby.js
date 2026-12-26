@@ -1,4 +1,4 @@
-import { TRIVIA_QUESTIONS, DRAW_WORDS, KIM_DAHA_COK_LIVE_PROMPTS, pickNextDrawTeams, shuffle } from '../data/games-data.js';
+import { TRIVIA_QUESTIONS, KIM_DAHA_COK_LIVE_PROMPTS, pickDrawWordChoices, pickNextDrawTeams, shuffle } from '../data/games-data.js';
 import { sound } from '../sound.js';
 import { roomClient } from '../room-client.js';
 import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
@@ -91,7 +91,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     sound.playPop();
 
     if (state.selectedGame === 'ciz-bil') {
-      const choices = shuffle(DRAW_WORDS).slice(0, 2);
+      const choices = pickDrawWordChoices();
       await roomClient.pushGameState({
         type: 'ciz-bil',
         matchId: makeMatchId('cb'),
