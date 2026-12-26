@@ -12,6 +12,8 @@ import {
   renderPlayerChipHtml,
 } from '../characters.js';
 
+const GAMES_WITH_HANDS = new Set(['pisti']);
+
 // Multi-Device Table Room Host & Join Screen
 export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode = 'host', initialGame = 'pisti', suppressAutoJoinGame = false) {
   const [defTeamA, defTeamB] = pickNextDrawTeams();
@@ -238,6 +240,8 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     const isHost = joined && players[0]?.id === roomClient.playerId;
     const shareUrl = `${window.location.origin}/?masa=${encodeURIComponent(roomClient.tableId)}`;
     const activeRunningGame = roomClient.roomState?.game;
+    const targetGame = activeRunningGame?.type || state.selectedGame;
+    const showHands = GAMES_WITH_HANDS.has(targetGame);
     const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
     container.innerHTML = `
@@ -256,12 +260,14 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                 ${players.length === 0 && state.mode === 'host' ? 'Masa Odası Kur' : `${roomClient.tableId} Odasına Katıl`}
               </h3>
               <p style="margin:0 0 12px; color:var(--ink-secondary); font-weight:600; font-size:0.9rem;">
-                Elini özelleştir ve adını yaz.
+                ${showHands ? 'Elini, profilini özelleştir ve adını yaz.' : 'Profilini seç ve adını yaz.'}
               </p>
 
-              <div id="hand-customizer-slot" style="margin-bottom:10px;">
-                ${renderHandCustomizerHtml(state.handConfig)}
-              </div>
+              ${showHands ? `
+                <div id="hand-customizer-slot" style="margin-bottom:10px;">
+                  ${renderHandCustomizerHtml(state.handConfig)}
+                </div>
+              ` : ''}
 
               <div id="profile-customizer-slot" style="margin-bottom:14px;">
                 ${renderProfileCustomizerHtml(state.profileConfig, roomClient.playerName || 'Oyuncu')}
@@ -287,7 +293,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
                 <span class="field-label" style="margin:0;">Masadaki Oyuncular</span>
                 <button id="btn-toggle-hand-edit" type="button" class="subtle-link-btn" style="font-size:0.82rem;">
-                  ${state.editingHand ? 'Kapat' : 'Profil & El Düzenle'}
+                  ${state.editingHand ? 'Kapat' : (showHands ? 'Profil & El Düzenle' : 'Profili Düzenle')}
                 </button>
               </div>
               <div class="player-chips-list">
@@ -300,9 +306,11 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
             </div>
 
             ${state.editingHand ? `
-              <div id="hand-customizer-slot">
-                ${renderHandCustomizerHtml(state.handConfig)}
-              </div>
+              ${showHands ? `
+                <div id="hand-customizer-slot">
+                  ${renderHandCustomizerHtml(state.handConfig)}
+                </div>
+              ` : ''}
               <div id="profile-customizer-slot">
                 ${renderProfileCustomizerHtml(state.profileConfig, roomClient.playerName)}
               </div>
