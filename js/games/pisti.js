@@ -14,7 +14,18 @@ import {
 import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
 
 const STYLE_KEY = 'masaoyun_pisti_style_v1';
-const PISTI_REACTIONS = ['İyi hamle', 'Şans', 'Belliydi', 'Eyvah', 'Tebrikler'];
+const PISTI_REACTIONS = [
+  'Ağlama oyna',
+  'Kağıt mı sayıyorsun',
+  'Kolaydı',
+  'Çaylar senden',
+  'Boşuna uğraşma',
+  'Uyuma oyna',
+  'Yandın bittin',
+  'Böyle mi oynanır',
+  'Sıradaki gelsin',
+];
+const PISTI_EMOJIS = ['😏', '🔥', '☕', '😎', '🫣', '👏', '😂', '💀'];
 
 export function mountPisti(container, onExit) {
   let selectedCardId = null;
@@ -22,7 +33,9 @@ export function mountPisti(container, onExit) {
   let lastEventAt = 0;
   let lastDealId = 0;
   let lastRedealId = 0;
+  let lastSummaryKey = '';
   let errorMsg = '';
+  let chatOpen = false;
   let reactionTimers = [];
   let lastTickSec = -1;
 
@@ -391,6 +404,7 @@ export function mountPisti(container, onExit) {
         if (activeFx && activeFx.event.at === ev.at) {
           activeFx = null;
           renderFxPortal();
+          render();
         }
       }, 1250));
       return;
@@ -409,6 +423,7 @@ export function mountPisti(container, onExit) {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             renderFxPortal();
+            render();
           }
         }, 560));
       } else {
@@ -417,6 +432,7 @@ export function mountPisti(container, onExit) {
         fxTimers.push(setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
+            render();
           }
         }, 380));
       }
@@ -488,9 +504,12 @@ export function mountPisti(container, onExit) {
     if (!slot) return;
     if (reaction.playerId !== roomClient.playerId) sound.playPop();
     const isMine = reaction.playerId === roomClient.playerId;
+    const isEmoji = PISTI_EMOJIS.includes(reaction.text);
     const bubble = document.createElement('div');
-    bubble.className = `table-react-bubble ${isMine ? 'from-me' : 'from-opp'}`;
-    bubble.innerHTML = `<span class="react-sender">${escapeHtml(reaction.name)}</span> ${escapeHtml(reaction.text)}`;
+    bubble.className = `table-react-bubble ${isMine ? 'from-me' : 'from-opp'} ${isEmoji ? 'is-emoji-react' : ''}`;
+    bubble.innerHTML = isEmoji
+      ? `<span class="react-sender">${escapeHtml(reaction.name)}</span> <span class="react-emoji-anim">${escapeHtml(reaction.text)}</span>`
+      : `<span class="react-sender">${escapeHtml(reaction.name)}</span> ${escapeHtml(reaction.text)}`;
     slot.innerHTML = '';
     slot.appendChild(bubble);
     const t = setTimeout(() => {
@@ -779,7 +798,36 @@ export function mountPisti(container, onExit) {
     if ((g.phase === 'handSummary' || g.phase === 'matchOver') && !activeFx) {
       const isOver = g.phase === 'matchOver';
       const b = g.handBreakdown || [];
+      const pts0 = b[0]?.total || 0;
+      const pts1 = b[1]?.total || 0;
+      const roundWinnerIdx = pts0 > pts1 ? 0 : (pts1 > pts0 ? 1 : -1);
+      const roundWinnerName = roundWinnerIdx !== -1 ? (g.sides[roundWinnerIdx]?.name || '') : '';
       const winName = isOver && g.winnerSide !== null ? g.sides[g.winnerSide]?.name : '';
+      const highlightIdx = isOver ? g.winnerSide : roundWinnerIdx;
+
+      const summaryKey = `${g.dealId}_${g.handNumber}_${g.phase}`;
+      if (summaryKey !== lastSummaryKey) {
+        lastSummaryKey = summaryKey;
+        if (isOver) {
+          sound.playFanfare();
+          burstConfetti();
+        } else {
+          sound.playSuccess();
+          if (roundWinnerIdx !== -1) burstConfetti();
+        }
+      }
+
+      const headlineText = isOver
+        ? `${escapeHtml(winName)} Maçı Kazandı`
+        : roundWinnerIdx !== -1
+          ? `${escapeHtml(roundWinnerName)} Turu Kazandı`
+          : `${g.handNumber}. El Berabere`;
+
+      const sublineText = isOver
+        ? `${g.handNumber}. El · Hedef: ${g.targetScore} Puan`
+        : roundWinnerIdx !== -1
+          ? `${g.handNumber}. El Sonu · +${b[roundWinnerIdx]?.total || 0} Puan · Hedef: ${g.targetScore}`
+          : `${g.handNumber}. El Sonu · İki taraf da +${pts0} Puan · Hedef: ${g.targetScore}`;
 
       container.innerHTML = `
         <div class="view-enter">
@@ -787,17 +835,19 @@ export function mountPisti(container, onExit) {
 
           <div class="board-panel panel-stack" style="text-align:center;">
             <h3 style="margin:0; font-family:var(--font-display); font-size:1.75rem; color:var(--sage-lip);">
-              ${isOver ? `${escapeHtml(winName)} Kazandı` : `${g.handNumber}. El Sonu`}
+              ${headlineText}
             </h3>
             <p style="margin:0; font-weight:700; color:var(--ink-secondary);">
-              Hedef: ${g.targetScore} Puan
+              ${sublineText}
             </p>
 
             <div class="pisti-breakdown-grid">
               ${g.sides.map((side, i) => {
                 const det = b[i] || {};
+                const isWinnerCard = highlightIdx === i;
                 return `
-                  <div class="pisti-breakdown-card">
+                  <div class="pisti-breakdown-card ${isWinnerCard ? 'winner-card' : ''}">
+                    ${isWinnerCard ? `<div class="pisti-round-winner-badge">${isOver ? 'Kazanan' : 'Tur Kazananı'}</div>` : ''}
                     <div style="font-family:var(--font-display); font-size:1.05rem; margin-bottom:4px; color:var(--ink-primary);">
                       ${escapeHtml(side.name)}
                     </div>
@@ -983,10 +1033,32 @@ export function mountPisti(container, onExit) {
             </div>
           ` : ''}
 
-          <div class="quick-react-bar felt-react-bar" role="group" aria-label="Hızlı tepkiler">
-            ${PISTI_REACTIONS.map(txt => `
-              <button type="button" class="quick-react-pill" data-react="${escapeHtml(txt)}">${escapeHtml(txt)}</button>
-            `).join('')}
+          <div class="pisti-chat-dock">
+            ${chatOpen ? `
+              <div class="pisti-chat-popover" role="dialog" aria-label="Hızlı sohbet ve ifadeler">
+                <div class="pisti-chat-popover-head">
+                  <span>Hızlı Tepkiler</span>
+                  <button type="button" id="btn-pisti-chat-close" class="pisti-chat-close" aria-label="Kapat">×</button>
+                </div>
+                <div class="pisti-emoji-row" role="group" aria-label="Hareketli emojiler">
+                  ${PISTI_EMOJIS.map((em, idx) => `
+                    <button type="button" class="pisti-emoji-btn" style="--emo-idx:${idx}" data-react="${escapeHtml(em)}" aria-label="${escapeHtml(em)}">${em}</button>
+                  `).join('')}
+                </div>
+                <div class="pisti-phrase-grid" role="group" aria-label="Sohbet ifadeleri">
+                  ${PISTI_REACTIONS.map(txt => `
+                    <button type="button" class="quick-react-pill" data-react="${escapeHtml(txt)}">${escapeHtml(txt)}</button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+
+            <button type="button" id="btn-pisti-chat-toggle" class="pisti-chat-trigger ${chatOpen ? 'open' : ''}" aria-expanded="${chatOpen}">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 12a8 8 0 0 1-8 8H6l-3 2.5V12a8 8 0 1 1 18 0Z"/>
+              </svg>
+              <span>Sohbet</span>
+            </button>
           </div>
         </div>
       </div>
@@ -1038,10 +1110,29 @@ export function mountPisti(container, onExit) {
     const openBtn = container.querySelector('#btn-bluff-open');
     if (openBtn) openBtn.onclick = () => decideBluff('challenge');
 
+    const chatToggleBtn = container.querySelector('#btn-pisti-chat-toggle');
+    if (chatToggleBtn) {
+      chatToggleBtn.onclick = () => {
+        sound.playPop();
+        chatOpen = !chatOpen;
+        render();
+      };
+    }
+    const chatCloseBtn = container.querySelector('#btn-pisti-chat-close');
+    if (chatCloseBtn) {
+      chatCloseBtn.onclick = () => {
+        sound.playPop();
+        chatOpen = false;
+        render();
+      };
+    }
+
     container.querySelectorAll('[data-react]').forEach(btn => {
       btn.onclick = () => {
         sound.playPop();
         roomClient.sendReaction(btn.dataset.react);
+        chatOpen = false;
+        render();
       };
     });
   }

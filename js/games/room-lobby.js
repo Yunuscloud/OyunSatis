@@ -15,11 +15,12 @@ import {
 const GAMES_WITH_HANDS = new Set(['pisti']);
 
 // Multi-Device Table Room Host & Join Screen
-export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode = 'host', initialGame = 'pisti', suppressAutoJoinGame = false) {
+export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode = 'host', initialGame = null, suppressAutoJoinGame = false) {
   const [defTeamA, defTeamB] = pickNextDrawTeams();
   let state = {
     mode: initialMode,
-    selectedGame: initialGame,
+    entryGame: initialGame,
+    selectedGame: initialGame || 'pisti',
     handConfig: getSavedHandConfig(),
     profileConfig: getSavedProfileConfig(),
     editingHand: false,
@@ -252,8 +253,9 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     const isHost = joined && players[0]?.id === roomClient.playerId;
     const shareUrl = `${window.location.origin}/?masa=${encodeURIComponent(roomClient.tableId)}`;
     const activeRunningGame = roomClient.roomState?.game;
-    const targetGame = activeRunningGame?.type || state.selectedGame;
-    const showHands = GAMES_WITH_HANDS.has(targetGame);
+    const showHandsOnJoin = GAMES_WITH_HANDS.has(activeRunningGame?.type || state.entryGame);
+    const showHandsInRoom = GAMES_WITH_HANDS.has(activeRunningGame?.type || (isHost ? state.selectedGame : state.entryGame));
+    const showHands = joined ? showHandsInRoom : showHandsOnJoin;
     const canNativeShare = typeof navigator !== 'undefined' && typeof navigator.share === 'function';
 
     container.innerHTML = `

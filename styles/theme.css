@@ -2180,6 +2180,23 @@ body.drawing-lock {
   font-weight: 700;
 }
 
+.pisti-breakdown-card.winner-card {
+  border-color: var(--sage-lip);
+  box-shadow: 0 6px 18px rgba(45, 118, 92, 0.16);
+}
+
+.pisti-round-winner-badge {
+  display: inline-block;
+  margin-bottom: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--sage-lip);
+  color: #FFFDF8;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
 /* ==========================================================================
    V6 Additions: Competitive Pişti Animations
    TAK! Hand Slam, Vale Under-Sweep, Face-Down 3D Flip Pişti, Play Style Toggle
@@ -3503,6 +3520,147 @@ body.drawing-lock {
 .quick-react-pill.light:hover {
   background: var(--honey-soft);
   border-color: var(--honey);
+}
+
+.pisti-chat-dock {
+  position: relative;
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+  z-index: 22;
+}
+
+.pisti-chat-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(224, 182, 84, 0.55);
+  background: rgba(14, 38, 29, 0.85);
+  color: #FAF6ED;
+  font-family: var(--font-body);
+  font-weight: 800;
+  font-size: 0.82rem;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+
+.pisti-chat-trigger:hover,
+.pisti-chat-trigger.open {
+  background: rgba(25, 62, 47, 0.95);
+  border-color: #E5C16A;
+}
+
+.pisti-chat-trigger:active {
+  transform: scale(0.95);
+}
+
+.pisti-chat-popover {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 10px);
+  width: min(320px, calc(100vw - 44px));
+  padding: 12px;
+  border-radius: 18px;
+  background: rgba(14, 34, 26, 0.96);
+  border: 1.5px solid rgba(224, 182, 84, 0.5);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
+  backdrop-filter: blur(8px);
+  animation: chatPopIn 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.1) forwards;
+}
+
+@keyframes chatPopIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.pisti-chat-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: #E5C16A;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.pisti-chat-close {
+  width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 253, 248, 0.2);
+  background: rgba(255, 253, 248, 0.08);
+  color: #FAF6ED;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.pisti-emoji-row {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(255, 253, 248, 0.12);
+}
+
+.pisti-emoji-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: rgba(255, 253, 248, 0.06);
+  font-size: 1.15rem;
+  cursor: pointer;
+  animation: emojiFloat 2.4s ease-in-out infinite;
+  animation-delay: calc(var(--emo-idx, 0) * 0.14s);
+  transition: transform 0.12s ease, background 0.14s ease, border-color 0.14s ease;
+}
+
+.pisti-emoji-btn:hover {
+  background: rgba(229, 193, 106, 0.2);
+  border-color: rgba(229, 193, 106, 0.55);
+  transform: scale(1.16);
+}
+
+.pisti-emoji-btn:active {
+  transform: scale(0.9);
+}
+
+@keyframes emojiFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+.pisti-phrase-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.table-react-bubble.is-emoji-react {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 15px;
+}
+
+.react-emoji-anim {
+  display: inline-block;
+  font-size: 1.45rem;
+  line-height: 1;
+  animation: emojiReactPop 0.65s cubic-bezier(0.22, 1.35, 0.36, 1) infinite alternate;
+}
+
+@keyframes emojiReactPop {
+  0% { transform: scale(0.95) rotate(-7deg); }
+  100% { transform: scale(1.22) rotate(7deg); }
 }
 
 

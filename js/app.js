@@ -18,9 +18,9 @@ import { mountBenKimim } from './games/ben-kimim.js';
 import { mountCizBil } from './games/ciz-bil.js';
 import { mountVampir } from './games/vampir.js';
 import { mountHafiza } from './games/hafiza.js';
-import { mountRoomLobby } from './games/room-lobby.js?v=21';
+import { mountRoomLobby } from './games/room-lobby.js?v=22';
 import { mountKimDahaCokLive } from './games/kim-daha-cok.js';
-import { mountPisti } from './games/pisti.js?v=21';
+import { mountPisti } from './games/pisti.js?v=23';
 import { mountAmiral } from './games/amiral.js';
 import { mountBlof } from './games/blof.js';
 import { mountAdminPanel } from './games/admin-panel.js';
@@ -208,11 +208,11 @@ function renderLobby() {
 
   mainEl.querySelector('#btn-open-host').onclick = () => {
     sound.playPop();
-    openRoomLobby('host', 'pisti', false);
+    openRoomLobby('host', null, false);
   };
   mainEl.querySelector('#btn-open-join').onclick = () => {
     sound.playPop();
-    openRoomLobby('join', 'pisti', false);
+    openRoomLobby('join', null, false);
   };
 
   mainEl.querySelectorAll('[data-game]').forEach(card => {
@@ -223,7 +223,7 @@ function renderLobby() {
   });
 }
 
-function openRoomLobby(mode = 'host', preselectGame = 'pisti', suppressAutoJoinGame = false) {
+function openRoomLobby(mode = 'host', preselectGame = null, suppressAutoJoinGame = false) {
   if (!isSessionActive(session)) {
     renderExpiredGate();
     return;

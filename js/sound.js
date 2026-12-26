@@ -6,6 +6,50 @@ class SoundEngine {
     this.ctx = null;
     this.noiseBuffer = null;
     this.enabled = true;
+    this.unlocked = false;
+    this._bindMobileUnlock();
+  }
+
+  _bindMobileUnlock() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const onGesture = () => {
+      this.unlock();
+    };
+    ['pointerdown', 'touchstart', 'touchend', 'click', 'keydown'].forEach((evt) => {
+      window.addEventListener(evt, onGesture, { capture: true, passive: true });
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && this.ctx && this.ctx.state !== 'running') {
+        this.ctx.resume().catch(() => {});
+      }
+    });
+  }
+
+  unlock() {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+
+    try {
+      if (typeof navigator !== 'undefined' && navigator.audioSession && navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback';
+      }
+    } catch (_) {}
+
+    if (this.ctx.state !== 'running') {
+      this.ctx.resume().catch(() => {});
+    }
+
+    if (!this.unlocked) {
+      try {
+        const silent = this.ctx.createBuffer(1, 1, 22050);
+        const src = this.ctx.createBufferSource();
+        src.buffer = silent;
+        src.connect(this.ctx.destination);
+        src.start(0);
+        this.unlocked = true;
+      } catch (_) {}
+    }
   }
 
   init() {
@@ -15,7 +59,7 @@ class SoundEngine {
         this.ctx = new AudioCtx();
       }
     }
-    if (this.ctx && this.ctx.state === 'suspended') {
+    if (this.ctx && this.ctx.state !== 'running') {
       this.ctx.resume().catch(() => {});
     }
     if (this.ctx && !this.noiseBuffer) {
@@ -30,9 +74,25 @@ class SoundEngine {
     }
   }
 
+  _withRunningContext(fn) {
+    if (!this.enabled) return;
+    this.init();
+    if (!this.ctx) return;
+    if (this.ctx.state === 'running') {
+      fn();
+    } else {
+      this.ctx.resume().then(() => {
+        if (this.enabled && this.ctx && this.ctx.state === 'running') fn();
+      }).catch(() => {});
+    }
+  }
+
   toggle() {
     this.enabled = !this.enabled;
-    if (this.enabled) this.playPop();
+    if (this.enabled) {
+      this.unlock();
+      this.playPop();
+    }
     return this.enabled;
   }
 
@@ -43,55 +103,52 @@ class SoundEngine {
   }
 
   _noiseBurst({ filterType = 'bandpass', freq = 1400, q = 1.4, duration = 0.05, volume = 0.16, delay = 0, freqEnd = null }) {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx || !this.noiseBuffer) return;
+    this._withRunningContext(() => {
+      if (!this.noiseBuffer) return;
+      const now = this.ctx.currentTime + delay;
+      const src = this.ctx.createBufferSource();
+      src.buffer = this.noiseBuffer;
 
-    const now = this.ctx.currentTime + delay;
-    const src = this.ctx.createBufferSource();
-    src.buffer = this.noiseBuffer;
+      const filter = this.ctx.createBiquadFilter();
+      filter.type = filterType;
+      filter.frequency.setValueAtTime(freq, now);
+      if (freqEnd) filter.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+      filter.Q.setValueAtTime(q, now);
 
-    const filter = this.ctx.createBiquadFilter();
-    filter.type = filterType;
-    filter.frequency.setValueAtTime(freq, now);
-    if (freqEnd) filter.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
-    filter.Q.setValueAtTime(q, now);
+      const gain = this.ctx.createGain();
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-    const gain = this.ctx.createGain();
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.006);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      src.connect(filter);
+      filter.connect(gain);
+      gain.connect(this.ctx.destination);
 
-    src.connect(filter);
-    filter.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    src.start(now);
-    src.stop(now + duration + 0.02);
+      src.start(now);
+      src.stop(now + duration + 0.02);
+    });
   }
 
   _thump({ freqStart = 120, freqEnd = 42, duration = 0.11, volume = 0.28, delay = 0, type = 'sine' }) {
-    if (!this.enabled) return;
-    this.init();
-    if (!this.ctx) return;
+    this._withRunningContext(() => {
+      const now = this.ctx.currentTime + delay;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
 
-    const now = this.ctx.currentTime + delay;
-    const osc = this.ctx.createOscillator();
-    const gain = this.ctx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freqStart, now);
+      osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), now + duration);
 
-    osc.type = type;
-    osc.frequency.setValueAtTime(freqStart, now);
-    osc.frequency.exponentialRampToValueAtTime(Math.max(24, freqEnd), now + duration);
+      gain.gain.setValueAtTime(0.001, now);
+      gain.gain.linearRampToValueAtTime(volume, now + 0.005);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
 
-    gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(volume, now + 0.005);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.ctx.destination);
 
-    osc.connect(gain);
-    gain.connect(this.ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + duration + 0.02);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    });
   }
 
   // Subtle, mature wooden click for UI buttons
