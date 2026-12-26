@@ -2121,14 +2121,9 @@ body.drawing-lock {
   cursor: pointer;
 }
 
-.playing-card.playable:hover {
-  transform: translateY(-8px);
-}
-
 .playing-card.selected-card {
-  transform: translateY(-14px) scale(1.04);
   border-color: var(--honey);
-  box-shadow: 0 10px 0 rgba(189, 133, 20, 0.6), 0 14px 22px rgba(0, 0, 0, 0.32);
+  box-shadow: 0 0 0 2px var(--honey), 0 8px 18px rgba(0, 0, 0, 0.28);
 }
 
 .playing-card.disabled-card {
@@ -2893,16 +2888,9 @@ body.drawing-lock {
 .fp-fanned-cards .playing-card.fan-2 { transform: rotate(3deg) translateY(0px); }
 .fp-fanned-cards .playing-card.fan-3 { transform: rotate(9deg) translateY(6px); }
 
-.fp-fanned-cards .playing-card.playable:hover {
-  transform: translateY(-16px) scale(1.05);
-  z-index: 8;
-}
-
 .fp-fanned-cards .playing-card.selected-card {
-  transform: translateY(-20px) scale(1.07);
-  z-index: 9;
   border-color: #E0B654;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), 0 0 0 2px #E0B654;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42), 0 0 0 2px #E0B654;
 }
 
 .fp-thumb-overlay {
@@ -3561,7 +3549,10 @@ body.drawing-lock {
   position: absolute;
   right: 0;
   bottom: calc(100% + 10px);
-  width: min(320px, calc(100vw - 44px));
+  width: min(300px, calc(100vw - 40px));
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
   padding: 12px;
   border-radius: 18px;
   background: rgba(14, 34, 26, 0.96);
@@ -3601,8 +3592,8 @@ body.drawing-lock {
 
 .pisti-emoji-row {
   display: grid;
-  grid-template-columns: repeat(8, 1fr);
-  gap: 4px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
   margin-bottom: 10px;
   padding-bottom: 10px;
   border-bottom: 1px solid rgba(255, 253, 248, 0.12);
@@ -3612,11 +3603,16 @@ body.drawing-lock {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 34px;
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  padding: 0;
+  box-sizing: border-box;
   border-radius: 10px;
   border: 1px solid transparent;
   background: rgba(255, 253, 248, 0.06);
-  font-size: 1.15rem;
+  font-size: 1.2rem;
+  line-height: 1;
   cursor: pointer;
   animation: emojiFloat 2.4s ease-in-out infinite;
   animation-delay: calc(var(--emo-idx, 0) * 0.14s);
