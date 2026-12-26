@@ -26,6 +26,7 @@ const mainEl = document.getElementById('app-main');
 const tableStatusLabel = document.getElementById('table-status-label');
 const sessionTimerText = document.getElementById('session-timer-text');
 const btnHome = document.getElementById('btn-home');
+const btnFullscreenToggle = document.getElementById('btn-fullscreen-toggle');
 const btnSoundToggle = document.getElementById('btn-sound-toggle');
 const btnSessionInfo = document.getElementById('btn-session-info');
 const sessionModal = document.getElementById('session-modal');
@@ -344,6 +345,53 @@ btnHome.onclick = () => {
   sound.playPop();
   renderLobby();
 };
+
+function isFullscreenActive() {
+  return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+}
+
+function syncFullscreenButton() {
+  if (!btnFullscreenToggle) return;
+  const active = isFullscreenActive();
+  btnFullscreenToggle.setAttribute('aria-pressed', String(active));
+  btnFullscreenToggle.title = active ? 'Tam ekrandan çık' : 'Tam ekran';
+  btnFullscreenToggle.setAttribute('aria-label', active ? 'Tam ekrandan çık' : 'Tam ekran');
+  btnFullscreenToggle.querySelector('.icon-fs-enter')?.classList.toggle('hidden', active);
+  btnFullscreenToggle.querySelector('.icon-fs-exit')?.classList.toggle('hidden', !active);
+}
+
+if (btnFullscreenToggle) {
+  btnFullscreenToggle.onclick = async () => {
+    sound.playPop();
+    const root = document.documentElement;
+    try {
+      if (isFullscreenActive()) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else if (root.requestFullscreen) {
+        await root.requestFullscreen({ navigationUI: 'hide' }).catch(() => root.requestFullscreen());
+      } else if (root.webkitRequestFullscreen) {
+        root.webkitRequestFullscreen();
+      } else {
+        sessionModalTitle.textContent = 'Tam Ekran';
+        sessionModalBody.innerHTML = `
+          <p>Bu tarayıcı tam ekranı doğrudan desteklemiyor. Paylaş menüsünden <strong>Ana Ekrana Ekle</strong> seçeneğiyle tam ekran açabilirsin.</p>
+        `;
+        sessionModal.classList.remove('hidden');
+      }
+    } catch (_) {
+      sessionModalTitle.textContent = 'Tam Ekran';
+      sessionModalBody.innerHTML = `
+        <p>Tam ekran açılamadı. Paylaş menüsünden <strong>Ana Ekrana Ekle</strong> seçeneğiyle tam ekran açabilirsin.</p>
+      `;
+      sessionModal.classList.remove('hidden');
+    }
+    syncFullscreenButton();
+  };
+  document.addEventListener('fullscreenchange', syncFullscreenButton);
+  document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
+  syncFullscreenButton();
+}
 
 btnSoundToggle.onclick = () => {
   const on = sound.toggle();

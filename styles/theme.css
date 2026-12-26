@@ -181,6 +181,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
+  flex-shrink: 0;
 }
 
 .icon-pill,
@@ -190,6 +191,8 @@ html, body {
   justify-content: center;
   gap: 6px;
   height: 42px;
+  flex-shrink: 0;
+  white-space: nowrap;
   border-radius: 14px;
   background: var(--cream-btn);
   color: var(--ink-primary);
@@ -209,6 +212,13 @@ html, body {
 .icon-btn {
   width: 42px;
   padding: 0;
+}
+
+@media (max-width: 420px) {
+  .topbar-actions { gap: 6px; }
+  .icon-pill { padding: 0 9px; font-size: 0.8rem; height: 38px; }
+  .icon-btn { width: 38px; height: 38px; }
+  .brand-name { font-size: 1.18rem; }
 }
 
 .icon-btn.small {
