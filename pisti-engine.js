@@ -259,7 +259,7 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
       const seq = game.pistiAnimSeq || 0;
       game.pistiAnimSeq = seq + 1;
       if (game.isTeamMode) {
-        const teamAnims = ['partnerRingSlap', 'partnerHighFive', 'partnerFistBump'];
+        const teamAnims = ['partnerRingSlap', 'elOpturme', 'partnerHighFive', 'muhurBasma', 'gelGel'];
         pistiAnim = teamAnims[seq % teamAnims.length];
         const partner = game.seated.find(p => p.teamIdx === sideIdx && p.id !== activePlayer.id);
         if (partner) {
@@ -270,7 +270,7 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
           };
         }
       } else {
-        const soloAnims = ['pistiFlip', 'tableKnockSweep', 'twoFingerSalute'];
+        const soloAnims = ['elOpturme', 'muhurBasma', 'gelGel', 'pistiFlip', 'tableKnockSweep', 'twoFingerSalute'];
         pistiAnim = soloAnims[seq % soloAnims.length];
       }
 

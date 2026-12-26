@@ -8,6 +8,8 @@ import {
   renderRingHandSvg,
   renderFistHandSvg,
   renderSaluteHandSvg,
+  renderTauntPointHandSvg,
+  renderKissBackHandSvg,
 } from '../characters.js';
 import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
 
@@ -189,15 +191,65 @@ export function mountPisti(container, onExit) {
         return;
       }
 
-      // TEAM PİŞTİ #3: Slow Partner Fist Bump dead-center over the Pişti pair!
-      if (anim === 'partnerFistBump') {
+      // EL ÖPTÜRME (Ağalık Hareketi): Slowly extend regal back-of-hand toward opponent -> glint -> sweep!
+      if (anim === 'elOpturme') {
         sound.playFlip();
-        activeFx = { kind: 'partnerFistBump', event: ev, stage: 'reach', fromMe };
+        activeFx = { kind: 'elOpturme', event: ev, stage: 'extend', fromMe };
         render();
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
-          activeFx.stage = 'bump';
+          activeFx.stage = 'present';
+          sound.playPistiFlipReveal();
+          burstConfetti();
+          render();
+        }, 900);
+
+        const t2 = setTimeout(() => {
+          if (activeFx && activeFx.event.at === ev.at) {
+            activeFx = null;
+            render();
+          }
+        }, 3600);
+
+        fxTimers.push(t1, t2);
+        return;
+      }
+
+      // GEL GEL (Kışkırtıcı Parmak): Raise hand -> Slowly curl index finger twice ("Sıradaki gelsin")!
+      if (anim === 'gelGel' || anim === 'provocativeChallenge') {
+        sound.playFlip();
+        activeFx = { kind: 'gelGel', event: ev, stage: 'raise', fromMe };
+        render();
+
+        const t1 = setTimeout(() => {
+          if (!activeFx || activeFx.event.at !== ev.at) return;
+          activeFx.stage = 'beckon';
+          sound.playTableDoubleKnock();
+          burstConfetti();
+          render();
+        }, 780);
+
+        const t2 = setTimeout(() => {
+          if (activeFx && activeFx.event.at === ev.at) {
+            activeFx = null;
+            render();
+          }
+        }, 3600);
+
+        fxTimers.push(t1, t2);
+        return;
+      }
+
+      // MÜHÜR BASMA (Alnına Yapıştır): Slow hover high above -> Heavy booming STAMP onto the felt!
+      if (anim === 'muhurBasma') {
+        sound.playFlip();
+        activeFx = { kind: 'muhurBasma', event: ev, stage: 'hover', fromMe };
+        render();
+
+        const t1 = setTimeout(() => {
+          if (!activeFx || activeFx.event.at !== ev.at) return;
+          activeFx.stage = 'stamp';
           sound.playHeavySlam();
           burstConfetti();
           render();
@@ -208,7 +260,7 @@ export function mountPisti(container, onExit) {
             activeFx = null;
             render();
           }
-        }, 3200);
+        }, 3700);
 
         fxTimers.push(t1, t2);
         return;
@@ -476,21 +528,54 @@ export function mountPisti(container, onExit) {
       `;
     }
 
-    // TEAM ANIMATION #3: Partner Fist Bump dead-center!
-    if (activeFx.kind === 'partnerFistBump') {
-      const isBumped = activeFx.stage === 'bump';
+    // EL ÖPTÜRME: Regal back-of-hand gracefully extended forward over Pişti cards
+    if (activeFx.kind === 'elOpturme') {
+      const isPresented = activeFx.stage === 'present';
       return `
         <div class="pisti-flip-overlay team-pisti-stage">
-          <div class="team-partner-tag">${escapeHtml(ev.by || '')} &amp; ${escapeHtml(ev.partnerName || 'Eşin')}</div>
-          <div class="fistbump-arena ${isBumped ? 'bumped' : ''}">
-            ${renderFistHandSvg(partnerHand, 'fb-partner-hand')}
-            ${isBumped ? `<div class="slam-shockwave"></div>` : ''}
-            <div class="pisti-fx-card-mini">
+          <div class="kiss-arena stage-${activeFx.stage}">
+            <div class="pisti-flip-pair">
+              ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard, 'mini-fx-card') : ''}
               ${ev.card ? renderAuthenticCard(ev.card, 'mini-fx-card') : ''}
             </div>
-            ${renderFistHandSvg(actorHand, 'fb-actor-hand')}
+            ${renderKissBackHandSvg(actorHand, `kiss-back-hand ${isPresented ? 'presented' : ''}`)}
           </div>
-          ${isBumped ? `<div class="pisti-clean-badge">${badgeLabel}</div>` : ''}
+          ${isPresented ? `<div class="pisti-clean-badge">${badgeLabel}</div>` : ''}
+        </div>
+      `;
+    }
+
+    // GEL GEL: Slow provocative double-beckon index finger toward opponent
+    if (activeFx.kind === 'gelGel') {
+      const isBeckon = activeFx.stage === 'beckon';
+      return `
+        <div class="pisti-flip-overlay team-pisti-stage">
+          <div class="taunt-arena stage-${activeFx.stage}">
+            <div class="pisti-flip-pair">
+              ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard) : ''}
+              ${ev.card ? renderAuthenticCard(ev.card) : ''}
+            </div>
+            ${renderTauntPointHandSvg(actorHand, `taunt-hand-anim ${isBeckon ? 'stage-beckon' : 'stage-aim'}`)}
+          </div>
+          ${isBeckon ? `<div class="pisti-clean-badge">${badgeLabel}</div>` : ''}
+        </div>
+      `;
+    }
+
+    // MÜHÜR BASMA: Slow hover -> Heavy downward STAMP sealing the Pişti card onto the table!
+    if (activeFx.kind === 'muhurBasma') {
+      const isStamped = activeFx.stage === 'stamp';
+      return `
+        <div class="pisti-flip-overlay team-pisti-stage">
+          <div class="muhur-arena ${isStamped ? 'stamped' : ''}">
+            ${isStamped ? `<div class="muhur-seal-ring"></div><div class="slam-shockwave"></div>` : ''}
+            <div class="muhur-card-wrap ${isStamped ? 'stamped' : ''}">
+              ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard) : ''}
+              ${ev.card ? renderAuthenticCard(ev.card) : ''}
+            </div>
+            ${renderActionHandSvg(actorHand, `muhur-hand-anim ${isStamped ? 'stamped' : 'hover'}`)}
+          </div>
+          ${isStamped ? `<div class="pisti-clean-badge">${badgeLabel}</div>` : ''}
         </div>
       `;
     }
@@ -699,7 +784,7 @@ export function mountPisti(container, onExit) {
     const isHeavyFx = (activeFx?.kind === 'pistiFlip' && activeFx.stage === 'facedown')
       || (activeFx?.kind === 'partnerRingSlap' && activeFx.stage === 'slap')
       || (activeFx?.kind === 'partnerHighFive' && activeFx.stage === 'clap')
-      || (activeFx?.kind === 'partnerFistBump' && activeFx.stage === 'bump');
+      || (activeFx?.kind === 'muhurBasma' && activeFx.stage === 'stamp');
     const tableShakeClass = isHeavyFx
       ? 'table-heavy-shake'
       : activeFx?.kind === 'slam'

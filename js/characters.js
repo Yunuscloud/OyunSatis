@@ -363,6 +363,86 @@ export function renderSaluteHandSvg(rawCfg, extraClass = '') {
   `;
 }
 
+// Anatomically realistic Bold Pointing / Taunt Hand ("Gel Bakalım / Mühür Vuruşu")
+export function renderTauntPointHandSvg(rawCfg, extraClass = '') {
+  const v = resolveVisuals(rawCfg);
+  const uid = nextUid('taunt');
+  const nailRy = v.isLongNail ? 8.5 : 5.5;
+  return `
+    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 160 190" fill="none" aria-hidden="true">
+      ${skinDefs(uid, v)}
+      <!-- Forearm & Sleeve -->
+      <path d="M56 190 L60 134 L106 134 L112 190 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M51 190 L55 158 C72 155 94 155 110 158 L115 190 Z" fill="${v.sleeve}"/>
+      ${renderWristAccessory(v.accessory, 56, 140, 54, 0)}
+
+      <!-- Curled Middle, Ring & Pinky Fingers -->
+      <path d="M84 82 C86 67 97 65 103 73 C107 80 104 99 98 108 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M99 88 C103 74 113 73 118 81 C122 88 118 105 111 114 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M112 96 C117 84 125 84 129 91 C132 98 127 112 120 120 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      ${v.accessory === 'ring' ? `<rect x="100" y="92" width="18" height="4.8" rx="2.2" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
+
+      <!-- Bold Extended Index Finger (Tapered, Animated separately via .taunt-index-finger) -->
+      <g class="taunt-index-finger">
+        <path d="M62 92 C60 66 60 32 64 16 C67 8 75 8 79 14 C83 22 82 58 81 92 Z"
+          fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.7"/>
+        <path d="M66 48 Q71 45 77 48" stroke="${v.skinShadow}" stroke-width="1.3" stroke-linecap="round" opacity="0.55"/>
+        <ellipse cx="71.5" cy="${v.isLongNail ? 15 : 19}" rx="5" ry="${nailRy}" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+        ${v.hasPolish ? `<ellipse cx="70.2" cy="${v.isLongNail ? 13.5 : 17.5}" rx="1.4" ry="3.2" fill="#FFFFFF" opacity="0.42"/>` : ''}
+      </g>
+
+      <!-- Palm & Wrapped Thumb -->
+      <path d="M52 94 C58 84 116 84 122 102 L115 130 C108 140 92 142 76 142 C58 142 48 130 52 94 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M50 108 C62 92 88 92 96 102 C99 109 89 118 72 118 L52 115 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <ellipse cx="89" cy="103" rx="5.4" ry="4" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+    </svg>
+  `;
+}
+
+// Anatomically realistic Regal Back-of-Hand ("El Öptürme / Ağalık Hareketi")
+export function renderKissBackHandSvg(rawCfg, extraClass = '') {
+  const v = resolveVisuals(rawCfg);
+  const uid = nextUid('kiss');
+  const nailRy = v.isLongNail ? 7.5 : 5;
+  return `
+    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 185 170" fill="none" aria-hidden="true">
+      ${skinDefs(uid, v)}
+      <!-- Forearm & Cuff rising gracefully from bottom-right -->
+      <path d="M96 170 C94 146 90 124 84 108 L134 94 C144 114 152 140 158 170 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M100 170 L95 142 C112 134 134 128 150 127 L160 170 Z" fill="${v.sleeve}"/>
+      ${renderWristAccessory(v.accessory, 90, 112, 54, -15)}
+
+      <!-- Gracefully Arched Back of Hand extended forward toward opponent -->
+      <path d="M40 66 C56 48 92 44 118 58 C132 66 138 84 132 98 L86 112 C64 110 46 98 38 84 C34 78 35 71 40 66 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.7"/>
+
+      <!-- Draped Relaxed Fingers sloping softly down-left -->
+      <path d="M44 74 C30 78 16 88 12 97 C10 103 15 108 22 106 C32 102 44 94 56 88 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M52 84 C36 92 22 104 19 113 C18 119 24 123 31 120 C42 114 54 104 68 96 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M64 92 C49 102 38 114 36 123 C36 129 42 132 49 128 C59 122 70 112 82 102 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M78 98 C66 108 58 118 58 126 C58 131 64 133 70 129 C79 123 87 114 94 106 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+
+      <!-- Nails at draped tips -->
+      <ellipse cx="16" cy="100" rx="${nailRy}" ry="3.8" transform="rotate(-24 16 100)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+      <ellipse cx="24" cy="115" rx="${nailRy}" ry="4" transform="rotate(-28 24 115)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+      <ellipse cx="41" cy="124" rx="${nailRy * 0.92}" ry="3.8" transform="rotate(-32 41 124)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+
+      <!-- Subtle Knuckle Highlights + Prominent Signet/Gold Ring! -->
+      <path d="M56 70 Q68 62 84 62 M74 82 Q88 74 104 74" stroke="${v.skinLight}" stroke-width="1.5" stroke-linecap="round" opacity="0.65"/>
+      <g transform="rotate(-32 58 106)">
+        <rect x="50" y="102" width="16" height="6" rx="2.6" fill="#D8B35D" stroke="#876620" stroke-width="1.2"/>
+        <circle cx="58" cy="105" r="3.4" fill="${v.accessory === 'ring' ? '#FAF6ED' : '#F3D687'}" stroke="#876620" stroke-width="1"/>
+      </g>
+    </svg>
+  `;
+}
+
 // Rich, nameless live Hand Customizer UI
 export function renderHandCustomizerHtml(rawCfg) {
   const cfg = normalizeHandConfig(rawCfg);

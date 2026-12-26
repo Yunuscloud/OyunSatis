@@ -4235,3 +4235,174 @@ body.drawing-lock {
   72% { transform: translate(8px, -10px) rotate(14deg) scale(1.04); opacity: 1; }
   100% { transform: translate(4px, -6px) rotate(8deg) scale(1); opacity: 1; }
 }
+
+
+/* Provocative Challenge: Aim -> Downward Slam Strike -> Slow "Gel Bakalım" Beckon */
+.taunt-arena {
+  position: relative;
+  width: 280px;
+  height: 245px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.taunt-cards {
+  transition: transform 0.32s var(--ease-bounce);
+}
+
+.taunt-cards.stamped {
+  transform: scale(0.95) rotate(-2deg);
+}
+
+.taunt-hand-anim {
+  position: absolute;
+  width: 146px;
+  height: 174px;
+  z-index: 6;
+  right: -8px;
+  bottom: -14px;
+  filter: drop-shadow(0 14px 18px rgba(0, 0, 0, 0.5));
+}
+
+.taunt-hand-anim.stage-aim {
+  animation: tauntAimRise 0.8s cubic-bezier(0.22, 1.1, 0.36, 1) forwards;
+}
+
+.taunt-hand-anim.stage-strike {
+  animation: tauntDownwardStrike 0.72s cubic-bezier(0.18, 1.32, 0.32, 1) forwards;
+}
+
+.taunt-hand-anim.stage-beckon {
+  animation: tauntHoldSteady 0.4s ease forwards;
+}
+
+.taunt-hand-anim.stage-beckon .taunt-index-finger {
+  transform-origin: 72px 86px;
+  animation: tauntFingerBeckon 0.65s ease-in-out 2;
+}
+
+@keyframes tauntAimRise {
+  0% { transform: translate(30px, 72px) rotate(-14deg) scale(0.9); opacity: 0; }
+  100% { transform: translate(-18px, -42px) rotate(-8deg) scale(1.16); opacity: 1; }
+}
+
+@keyframes tauntDownwardStrike {
+  0% { transform: translate(-18px, -42px) rotate(-8deg) scale(1.16); opacity: 1; }
+  38% { transform: translate(-34px, 16px) rotate(-22deg) scale(0.96); opacity: 1; }
+  62% { transform: translate(-24px, -16px) rotate(-10deg) scale(1.06); opacity: 1; }
+  100% { transform: translate(-32px, 10px) rotate(-18deg) scale(1); opacity: 1; }
+}
+
+@keyframes tauntHoldSteady {
+  from { transform: translate(-32px, 10px) rotate(-18deg) scale(1); }
+  to { transform: translate(-20px, -6px) rotate(-6deg) scale(1.04); }
+}
+
+@keyframes tauntFingerBeckon {
+  0%, 100% { transform: scaleY(1) rotate(0deg); }
+  50% { transform: scaleY(0.68) rotate(-16deg) translateY(10px); }
+}
+
+
+/* El Öptürme (Regal Back-of-Hand Presentation) */
+.kiss-arena {
+  position: relative;
+  width: 290px;
+  height: 245px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kiss-back-hand {
+  position: absolute;
+  width: 190px;
+  height: 175px;
+  right: -12px;
+  bottom: -6px;
+  z-index: 6;
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.5));
+  animation: kissHandExtend 0.88s cubic-bezier(0.22, 1.1, 0.36, 1) forwards;
+}
+
+.kiss-back-hand.presented {
+  animation: kissHandPresent 1.3s ease-in-out forwards;
+}
+
+@keyframes kissHandExtend {
+  0% { transform: translate(65px, 65px) rotate(14deg) scale(0.88); opacity: 0; }
+  100% { transform: translate(-6px, -6px) rotate(2deg) scale(1.04); opacity: 1; }
+}
+
+@keyframes kissHandPresent {
+  0% { transform: translate(-6px, -6px) rotate(2deg) scale(1.04); }
+  45% { transform: translate(-22px, -18px) rotate(-6deg) scale(1.1); }
+  100% { transform: translate(-18px, -14px) rotate(-4deg) scale(1.07); }
+}
+
+/* Mühür Basma (Slow Hover -> Booming Downward Seal Stamp) */
+.muhur-arena {
+  position: relative;
+  width: 280px;
+  height: 250px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.muhur-card-wrap {
+  display: flex;
+  gap: 8px;
+  position: relative;
+  z-index: 2;
+  transition: transform 0.25s var(--ease-bounce);
+}
+
+.muhur-card-wrap.stamped {
+  transform: scale(0.94);
+}
+
+.muhur-hand-anim {
+  position: absolute;
+  width: 158px;
+  height: 182px;
+  z-index: 6;
+  filter: drop-shadow(0 18px 24px rgba(0, 0, 0, 0.52));
+}
+
+.muhur-hand-anim.hover {
+  animation: muhurSlowHover 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.muhur-hand-anim.stamped {
+  animation: muhurBoomStamp 0.65s cubic-bezier(0.16, 1.35, 0.32, 1) forwards;
+}
+
+.muhur-seal-ring {
+  position: absolute;
+  width: 170px;
+  height: 170px;
+  border-radius: 50%;
+  border: 4px solid #E0B654;
+  box-shadow: 0 0 28px rgba(224, 182, 84, 0.55);
+  z-index: 3;
+  animation: muhurSealExpand 0.8s ease-out forwards;
+}
+
+@keyframes muhurSlowHover {
+  0% { transform: translateY(-90px) scale(1.32); opacity: 0; }
+  100% { transform: translateY(-48px) scale(1.26); opacity: 1; }
+}
+
+@keyframes muhurBoomStamp {
+  0% { transform: translateY(-48px) scale(1.26); }
+  45% { transform: translateY(16px) scale(0.95); }
+  75% { transform: translateY(8px) scale(1.01); }
+  100% { transform: translateY(12px) scale(0.99); }
+}
+
+@keyframes muhurSealExpand {
+  0% { transform: scale(0.45); opacity: 0.95; }
+  100% { transform: scale(1.35); opacity: 0; }
+}
