@@ -101,7 +101,8 @@ export function mountBlof(container, onExit) {
     const activePlayer = g.seated.find(p => p.id === g.activePlayerId);
     const others = g.seated.filter(p => p.id !== myId);
     const canCallLie = g.phase === 'playing' && g.lastPlay && g.lastPlay.playerId !== myId;
-    const mustDeclareRank = isMyTurn && !g.currentRank;
+    const canPickRank = isMyTurn && (g.freeRank || !g.currentRank);
+    const activeDeclaredRank = g.freeRank ? chosenRank : (g.currentRank || chosenRank);
     const prevHandScroll = container.querySelector('.blof-hand-wrap')?.scrollLeft || 0;
 
     container.innerHTML = `
@@ -116,7 +117,7 @@ export function mountBlof(container, onExit) {
               ${g.phase === 'reveal' ? 'Kartlar Açıldı' : isMyTurn ? 'Sıra sende' : escapeHtml(activePlayer?.name || '')}
             </span>
             <span class="pisti-turn-indicator">
-              ${g.currentRank ? `Değer: ${formatRank(g.currentRank)}` : 'Serbest Değer'} · Yer: ${g.pileCount}
+              ${g.freeRank ? 'Serbest Değer' : (g.currentRank ? `Değer: ${formatRank(g.currentRank)}` : 'İlk Değer')} · Yer: ${g.pileCount}
             </span>
           </div>
 
@@ -187,12 +188,12 @@ export function mountBlof(container, onExit) {
           </div>
 
           ${isMyTurn ? `
-            ${mustDeclareRank ? `
+            ${canPickRank ? `
               <div>
                 <div class="naval-grid-label" style="margin-bottom:5px;">Hangi değer diyeceksin?</div>
                 <div class="blof-rank-strip">
                   ${RANKS.map(r => `
-                    <button type="button" class="blof-rank-btn ${chosenRank === r ? 'active' : ''}" data-brank="${r}">${r === 'J' ? 'J' : r}</button>
+                    <button type="button" class="blof-rank-btn ${chosenRank === r ? 'active' : ''}" data-brank="${r}">${r}</button>
                   `).join('')}
                 </div>
               </div>
@@ -200,7 +201,7 @@ export function mountBlof(container, onExit) {
 
             <div class="two-col">
               <button id="btn-blof-play" class="btn btn-sage" type="button" ${selectedIds.size === 0 ? 'disabled' : ''}>
-                ${selectedIds.size > 0 ? `${selectedIds.size} Kartı Kapalı At` : 'Kart Seç (1–4)'}
+                ${selectedIds.size > 0 ? `${selectedIds.size} Kartı "${formatRank(activeDeclaredRank)}" At` : `Kart Seç · ${formatRank(activeDeclaredRank)}`}
               </button>
               ${g.lastPlay ? `<button id="btn-blof-pass" class="btn btn-cream" type="button">Pas</button>` : `<button class="btn btn-cream" type="button" disabled>İlk El</button>`}
             </div>
@@ -238,7 +239,9 @@ export function mountBlof(container, onExit) {
           const playBtnEl = container.querySelector('#btn-blof-play');
           if (playBtnEl) {
             playBtnEl.disabled = selectedIds.size === 0;
-            playBtnEl.textContent = selectedIds.size > 0 ? `${selectedIds.size} Kartı Kapalı At` : 'Kart Seç (1–4)';
+            playBtnEl.textContent = selectedIds.size > 0
+              ? `${selectedIds.size} Kartı "${formatRank(activeDeclaredRank)}" At`
+              : `Kart Seç · ${formatRank(activeDeclaredRank)}`;
           }
         };
       });
@@ -254,7 +257,7 @@ export function mountBlof(container, onExit) {
           const res = await roomClient.blofAction({
             op: 'play',
             cardIds: [...selectedIds],
-            declaredRank: g.currentRank || chosenRank,
+            declaredRank: g.freeRank ? chosenRank : (g.currentRank || chosenRank),
           });
           if (!res.ok) {
             sound.playPass();

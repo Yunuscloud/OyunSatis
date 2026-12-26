@@ -25,7 +25,7 @@ function sortHand(cards) {
   return cards.sort((a, b) => rankOrder(a.rank) - rankOrder(b.rank) || a.suit.localeCompare(b.suit));
 }
 
-export function createBlofMatch({ players, hostId }) {
+export function createBlofMatch({ players, hostId, freeRank = false }) {
   const seated = players.slice(0, 6).map((p, idx) => ({
     id: p.id,
     name: p.name,
@@ -51,6 +51,7 @@ export function createBlofMatch({ players, hostId }) {
     type: 'blof',
     matchId: `blof_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     hostId,
+    freeRank: Boolean(freeRank),
     seated,
     hands,
     pile: [],          // all face-down cards currently on table
@@ -91,7 +92,7 @@ export function playBlofCards(game, playerId, cardIds, declaredRank) {
     picked.push(card);
   }
 
-  const targetRank = game.currentRank || declaredRank;
+  const targetRank = game.freeRank ? declaredRank : (game.currentRank || declaredRank);
   if (!BLOF_RANKS.includes(targetRank)) {
     return { ok: false, error: 'Geçerli bir kart değeri seç.' };
   }
@@ -259,6 +260,7 @@ export function serializeBlofForPlayer(game, viewerPlayerId) {
     type: 'blof',
     matchId: game.matchId,
     hostId: game.hostId,
+    freeRank: Boolean(game.freeRank),
     seated: game.seated,
     myHand: game.hands[viewerPlayerId] || [],
     handCounts,

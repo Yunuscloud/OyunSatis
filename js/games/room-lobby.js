@@ -27,6 +27,8 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     // Pişti settings
     pistiTarget: 151,
     pistiBluff: false,
+    // Blöf settings
+    blofFreeRank: false,
     // Çiz ve Bil settings
     cbMode: 'solo',
     cbDuration: 60,
@@ -120,7 +122,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
         return;
       }
       sound.playPop();
-      const res = await roomClient.blofAction({ op: 'start' });
+      const res = await roomClient.blofAction({ op: 'start', freeRank: state.blofFreeRank });
       if (!res.ok) {
         sound.playTabu();
         state.roomError = res.error || 'Blöf başlatılamadı.';
@@ -345,8 +347,19 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                   2 kişilik 8×8 deniz savaşı. Herkes kendi ekranında 4 gemisini gizlice dizip sırayla atış yapar.
                 </div>
               ` : state.selectedGame === 'blof' ? `
-                <div class="guide-tip">
-                  2–6 kişilik gerçek 52’lik deste ile Blöf. Kartını kapalı at, rakibin yalanını yakala; elini ilk bitiren kazanır.
+                <div class="panel-stack" style="gap:10px;">
+                  <div>
+                    <span class="field-label">Değer Kuralı</span>
+                    <div class="two-col">
+                      <button type="button" class="seg-btn ${!state.blofFreeRank ? 'active' : ''}" data-blf="0">Sabit Değer</button>
+                      <button type="button" class="seg-btn ${state.blofFreeRank ? 'active' : ''}" data-blf="1">Serbest Değer</button>
+                    </div>
+                  </div>
+                  <div class="guide-tip">
+                    ${state.blofFreeRank
+                      ? 'Serbest Değer: Sırası gelen her oyuncu istediği değeri seçip kapalı atabilir.'
+                      : 'Sabit Değer: Turu başlatanın seçtiği değer, itiraz veya pasla tur bitene kadar sabit kalır.'}
+                  </div>
                 </div>
               ` : state.selectedGame === 'pisti' ? `
                 <div class="panel-stack" style="gap:10px;">
@@ -603,6 +616,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     container.querySelectorAll('[data-rgame]').forEach(b => { b.onclick = () => { sound.playPop(); state.selectedGame = b.dataset.rgame; state.roomError = ''; render(); }; });
     container.querySelectorAll('[data-pt]').forEach(b => { b.onclick = () => { sound.playPop(); state.pistiTarget = Number(b.dataset.pt); render(); }; });
     container.querySelectorAll('[data-pb]').forEach(b => { b.onclick = () => { sound.playPop(); state.pistiBluff = b.dataset.pb === '1'; render(); }; });
+    container.querySelectorAll('[data-blf]').forEach(b => { b.onclick = () => { sound.playPop(); state.blofFreeRank = b.dataset.blf === '1'; render(); }; });
     container.querySelectorAll('[data-cbm]').forEach(b => { b.onclick = () => { sound.playPop(); state.cbMode = b.dataset.cbm; render(); }; });
     container.querySelectorAll('[data-cbd]').forEach(b => { b.onclick = () => { sound.playPop(); state.cbDuration = Number(b.dataset.cbd); render(); }; });
     container.querySelectorAll('[data-cbr]').forEach(b => { b.onclick = () => { sound.playPop(); state.cbRounds = Number(b.dataset.cbr); render(); }; });

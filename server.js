@@ -562,7 +562,8 @@ const server = http.createServer(async (req, res) => {
           if (room.players.length < 2 || room.players.length > 6) {
             return sendJson(res, 400, { ok: false, error: 'Blöf 2 ile 6 kişi arasında oynanır.' });
           }
-          room.game = createBlofMatch({ players: room.players, hostId: room.game?.hostId || playerId });
+          const freeRank = op === 'rematch' ? Boolean(room.game?.freeRank) : Boolean(body.freeRank);
+          room.game = createBlofMatch({ players: room.players, hostId: room.game?.hostId || playerId, freeRank });
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
