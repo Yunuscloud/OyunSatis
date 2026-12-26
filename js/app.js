@@ -21,6 +21,9 @@ import { mountHafiza } from './games/hafiza.js';
 import { mountRoomLobby } from './games/room-lobby.js';
 import { mountKimDahaCokLive } from './games/kim-daha-cok.js';
 import { mountPisti } from './games/pisti.js';
+import { mountAmiral } from './games/amiral.js';
+import { mountBlof } from './games/blof.js';
+import { mountAdminPanel } from './games/admin-panel.js';
 
 const mainEl = document.getElementById('app-main');
 const tableStatusLabel = document.getElementById('table-status-label');
@@ -34,8 +37,8 @@ const sessionModalTitle = document.getElementById('session-modal-title');
 const sessionModalBody = document.getElementById('session-modal-body');
 const btnCloseModal = document.getElementById('btn-close-modal');
 
-const MULTI_ONLY_IDS = new Set(['pisti', 'ciz-bil']);
-const MULTI_CAPABLE_IDS = new Set(['pisti', 'ciz-bil', 'dortlu', 'trivia']);
+const MULTI_ONLY_IDS = new Set(['pisti', 'amiral', 'blof', 'ciz-bil']);
+const MULTI_CAPABLE_IDS = new Set(['pisti', 'amiral', 'blof', 'ciz-bil', 'dortlu', 'trivia']);
 
 let session = getOrCreateTableSession();
 let activeFilter = 'all'; // all | single | multi | two
@@ -59,6 +62,10 @@ function getGameIcon(id) {
   switch (id) {
     case 'pisti':
       return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="4" width="16" height="20" rx="3"/><path d="M14 9c-2 2.4-4 4-4 5.8a2.3 2.3 0 0 0 4 1.5 2.3 2.3 0 0 0 4-1.5c0-1.8-2-3.4-4-5.8Z" fill="currentColor"/><path d="M14 16v3.5"/></svg>`;
+    case 'amiral':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="14" cy="14" r="8"/><circle cx="14" cy="14" r="3"/><line x1="14" y1="3" x2="14" y2="8"/><line x1="14" y1="20" x2="14" y2="25"/><line x1="3" y1="14" x2="8" y2="14"/><line x1="20" y1="14" x2="25" y2="14"/></svg>`;
+    case 'blof':
+      return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="13" height="17" rx="2.5"/><rect x="11" y="4" width="13" height="17" rx="2.5" fill="currentColor" fill-opacity="0.16"/><path d="M17.5 9.5L20 12.5L17.5 15.5L15 12.5Z" fill="currentColor"/></svg>`;
     case 'tabu':
       return `<svg viewBox="0 0 28 28" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="18" height="20" rx="4"/><line x1="9" y1="10" x2="19" y2="10"/><line x1="9" y1="15" x2="17" y2="15"/><line x1="9" y1="20" x2="14" y2="20"/></svg>`;
     case 'imposter':
@@ -250,6 +257,14 @@ function openGame(gameId, options = {}) {
     if (options.liveRoom) cleanupActiveGame = mountPisti(mainEl, onExit);
     else openRoomLobby('host', 'pisti', false);
   }
+  else if (gameId === 'amiral') {
+    if (options.liveRoom) cleanupActiveGame = mountAmiral(mainEl, onExit);
+    else openRoomLobby('host', 'amiral', false);
+  }
+  else if (gameId === 'blof') {
+    if (options.liveRoom) cleanupActiveGame = mountBlof(mainEl, onExit);
+    else openRoomLobby('host', 'blof', false);
+  }
   else if (gameId === 'tabu') cleanupActiveGame = mountTabu(mainEl, onExit);
   else if (gameId === 'imposter') cleanupActiveGame = mountImposter(mainEl, onExit);
   else if (gameId === 'kelime') cleanupActiveGame = mountKelimeZinciri(mainEl, onExit);
@@ -296,6 +311,9 @@ function openSessionModal() {
           Yeni Oturum Aç
         </button>
       `}
+      <button id="btn-open-admin" class="btn btn-cobalt btn-block" type="button">
+        İşletme Paneli & QR Kartları
+      </button>
     </div>
   `;
 
@@ -339,6 +357,23 @@ function openSessionModal() {
       renderLobby();
     };
   }
+  const admBtn = sessionModalBody.querySelector('#btn-open-admin');
+  if (admBtn) {
+    admBtn.onclick = () => {
+      sound.playPop();
+      sessionModal.classList.add('hidden');
+      openAdminPanel();
+    };
+  }
+}
+
+function openAdminPanel() {
+  inLobby = false;
+  unmountGame();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  cleanupActiveGame = mountAdminPanel(mainEl, renderLobby, (cfg) => {
+    if (cfg?.cafeName) session.cafeName = cfg.cafeName;
+  });
 }
 
 btnHome.onclick = () => {
@@ -418,5 +453,15 @@ setInterval(() => {
   }
 }, 30000);
 
+roomClient.getCafeConfig().then(res => {
+  if (res?.ok && res.config?.cafeName) {
+    session.cafeName = res.config.cafeName;
+  }
+}).catch(() => {});
+
 updateTopbarSession();
-renderLobby();
+if (new URLSearchParams(window.location.search).get('panel') === 'isletme') {
+  openAdminPanel();
+} else {
+  renderLobby();
+}

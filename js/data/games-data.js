@@ -4,14 +4,38 @@ export const GAMES_CATALOG = [
   {
     id: 'pisti',
     name: 'Pişti',
-    shortDesc: 'Gerçek 52’lik iskambil destesiyle 2 kişilik veya 4 kişilik eşli Pişti! İstersen Blöf modu da açık.',
+    shortDesc: 'Gerçek 52’lik iskambil destesiyle 2 kişilik veya 4 kişilik eşli Pişti. Blöf modu isteğe bağlı.',
     players: '2 veya 4 Kişi',
     minPlayers: 2,
     maxPlayers: 4,
     duration: '10–20 dk',
-    mode: 'Sadece Çoklu Telefon',
+    mode: 'Çoklu Telefon',
     color: 'sage',
     cta: 'Masaya Otur',
+  },
+  {
+    id: 'amiral',
+    name: 'Amiral Battı',
+    shortDesc: 'Filonu kendi ekranında gizlice diz, sırayla atış yaparak rakibin tüm gemilerini ilk sen batır.',
+    players: '2 Kişi',
+    minPlayers: 2,
+    maxPlayers: 2,
+    duration: '5–12 dk',
+    mode: 'Çoklu Telefon',
+    color: 'cobalt',
+    cta: 'Savaşa Başla',
+  },
+  {
+    id: 'blof',
+    name: 'Blöf',
+    shortDesc: 'Kartlarını kapalı at, rakibin yalanını yakala; elindeki tüm kartları ilk bitiren kazanır.',
+    players: '2–6 Kişi',
+    minPlayers: 2,
+    maxPlayers: 6,
+    duration: '8–15 dk',
+    mode: 'Çoklu Telefon',
+    color: 'berry',
+    cta: 'Blöf Başlat',
   },
   {
     id: 'tabu',
@@ -139,6 +163,35 @@ export const GAMES_CATALOG = [
 // Kapsamlı, Yeni Başlayan Dostu "Nasıl Oynanır? & Kurallar" Rehberleri
 // ============================================================================
 export const GAME_GUIDES = {
+  amiral: {
+    goal: '8×8 deniz tahtasında rakibinin gizli 4 gemisini sırayla atış yaparak ilk batıran oyuncu olmak.',
+    steps: [
+      'Her iki oyuncu da kendi telefonunda 4 gemisini (Amiral Gemisi 4, Kruvazör 3, Muhrip 2, Denizaltı 2) gizlice yerleştirir.',
+      'Rastgele Diz ile hızlıca yerleşebilir veya gemiye dokunup konum ve yön seçebilirsin.',
+      'İki taraf da Hazırım dediğinde savaş başlar. Rakip Denizi tahtasında bir kareye dokunarak atış yaparsın.',
+      'İsabet ettirdiğin sürece sıra sende kalır; karavana attığında sıra rakibe geçer.',
+    ],
+    rules: [
+      'Bir geminin tüm kareleri vurulduğunda gemi batar ve kırmızı işaretlenir.',
+      'Rakibin tüm 4 gemisini ilk batıran oyuncu maçı kazanır.',
+    ],
+    tip: 'Bir isabet bulduğunda hemen çevresindeki 4 kareyi tarayarak geminin yönünü hızla çözebilirsin.',
+  },
+  blof: {
+    goal: 'Gerçek 52’lik iskambil destesiyle kartlarını kapalı atıp elindeki tüm kartları ilk bitiren oyuncu olmak.',
+    steps: [
+      'Masadaki 2–6 oyuncuya kartlar eşit dağıtılır.',
+      'Turu başlatan oyuncu elinden 1–4 kart seçer, hangi değer olduğunu ilan eder ve masaya kapalı atar.',
+      'Sıradaki oyuncular aynı değerden kart atabilir, Pas diyebilir ya da önceki hamleye "Yalan!" diyerek kartları açtırabilir.',
+      'Yalan çıkarsa kartı atan kişi, doğru çıkarsa itiraz eden kişi yerdeki tüm kartları eline alır.',
+    ],
+    rules: [
+      'Yalan yakalandığında yeni turu itiraz eden oyuncu başlatır.',
+      'Herkes pas geçerse yerdeki kartlar kapanır ve son kart atan oyuncu yeni değerle turu başlatır.',
+      'Elindeki son kartı atıp yakalanmadan sırayı geçen oyuncu kazanır.',
+    ],
+    tip: 'İlk turlarda doğru kart atıp güven kazandıktan sonra kritik elde 3 kart birden blöf yapmak çok etkilidir.',
+  },
   pisti: {
     goal: 'Gerçek 52’lik iskambil destesiyle ortadaki kartları toplayıp Pişti yaparak seçilen hedef puana (varsayılan 151) ilk ulaşan oyuncu veya eş olmak.',
     steps: [

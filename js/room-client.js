@@ -101,7 +101,7 @@ class TableRoomClient {
     return this.roomState.players.some(p => p.id === this.playerId);
   }
 
-  async join(name, handConfig = null) {
+  async join(name, handConfig = null, profileConfig = null) {
     const cleanName = String(name || '').trim().slice(0, 18);
     if (!cleanName) return false;
     this.playerName = cleanName;
@@ -109,7 +109,7 @@ class TableRoomClient {
     const res = await fetch(`/api/rooms/${encodeURIComponent(this.tableId)}/join`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ playerId: this.playerId, name: cleanName, handConfig }),
+      body: JSON.stringify({ playerId: this.playerId, name: cleanName, handConfig, profileConfig }),
     });
     if (res.ok) {
       const data = await res.json();
@@ -210,6 +210,48 @@ class TableRoomClient {
       this._emit();
     }
     return data;
+  }
+
+  async amiralAction(payload) {
+    const res = await fetch(`/api/rooms/${encodeURIComponent(this.tableId)}/amiral`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, playerId: this.playerId }),
+    });
+    const data = await res.json().catch(() => ({ ok: false, error: 'Sunucu hatası' }));
+    if (res.ok && data.room) {
+      this.roomState = data.room;
+      this._emit();
+    }
+    return data;
+  }
+
+  async blofAction(payload) {
+    const res = await fetch(`/api/rooms/${encodeURIComponent(this.tableId)}/blof`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...payload, playerId: this.playerId }),
+    });
+    const data = await res.json().catch(() => ({ ok: false, error: 'Sunucu hatası' }));
+    if (res.ok && data.room) {
+      this.roomState = data.room;
+      this._emit();
+    }
+    return data;
+  }
+
+  async getCafeConfig() {
+    const res = await fetch('/api/cafe-config');
+    return res.json().catch(() => ({ ok: false }));
+  }
+
+  async saveCafeConfig(config) {
+    const res = await fetch('/api/cafe-config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config),
+    });
+    return res.json().catch(() => ({ ok: false }));
   }
 }
 

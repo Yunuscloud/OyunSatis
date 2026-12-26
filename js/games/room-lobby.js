@@ -2,7 +2,15 @@ import { TRIVIA_QUESTIONS, KIM_DAHA_COK_LIVE_PROMPTS, pickDrawWordChoices, pickN
 import { sound } from '../sound.js';
 import { roomClient } from '../room-client.js';
 import { escapeHtml, renderGameHeader, bindHeaderActions } from '../ui-helpers.js';
-import { getSavedHandConfig, saveHandConfig, renderHandCustomizerHtml } from '../characters.js';
+import {
+  getSavedHandConfig,
+  saveHandConfig,
+  renderHandCustomizerHtml,
+  getSavedProfileConfig,
+  saveProfileConfig,
+  renderProfileCustomizerHtml,
+  renderPlayerChipHtml,
+} from '../characters.js';
 
 // Multi-Device Table Room Host & Join Screen
 export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode = 'host', initialGame = 'pisti', suppressAutoJoinGame = false) {
@@ -11,6 +19,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     mode: initialMode,
     selectedGame: initialGame,
     handConfig: getSavedHandConfig(),
+    profileConfig: getSavedProfileConfig(),
     editingHand: false,
     roomError: '',
     // Pişti settings
@@ -79,6 +88,40 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
       if (!res.ok) {
         sound.playTabu();
         state.roomError = res.error || 'Pişti başlatılamadı.';
+        render();
+      }
+      return;
+    }
+
+    if (state.selectedGame === 'amiral') {
+      if (players.length < 2) {
+        sound.playTabu();
+        state.roomError = 'Amiral Battı için 2 kişi gerekli.';
+        render();
+        return;
+      }
+      sound.playPop();
+      const res = await roomClient.amiralAction({ op: 'start' });
+      if (!res.ok) {
+        sound.playTabu();
+        state.roomError = res.error || 'Amiral Battı başlatılamadı.';
+        render();
+      }
+      return;
+    }
+
+    if (state.selectedGame === 'blof') {
+      if (players.length < 2 || players.length > 6) {
+        sound.playTabu();
+        state.roomError = 'Blöf 2 ile 6 kişi arasında oynanır.';
+        render();
+        return;
+      }
+      sound.playPop();
+      const res = await roomClient.blofAction({ op: 'start' });
+      if (!res.ok) {
+        sound.playTabu();
+        state.roomError = res.error || 'Blöf başlatılamadı.';
         render();
       }
       return;
@@ -216,8 +259,12 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                 Elini özelleştir ve adını yaz.
               </p>
 
-              <div id="hand-customizer-slot" style="margin-bottom:14px;">
+              <div id="hand-customizer-slot" style="margin-bottom:10px;">
                 ${renderHandCustomizerHtml(state.handConfig)}
+              </div>
+
+              <div id="profile-customizer-slot" style="margin-bottom:14px;">
+                ${renderProfileCustomizerHtml(state.profileConfig, roomClient.playerName || 'Oyuncu')}
               </div>
 
               <form id="room-join-form" class="add-player-row">
@@ -240,21 +287,24 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
               <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:6px;">
                 <span class="field-label" style="margin:0;">Masadaki Oyuncular</span>
                 <button id="btn-toggle-hand-edit" type="button" class="subtle-link-btn" style="font-size:0.82rem;">
-                  ${state.editingHand ? 'Kapat' : 'Elini Düzenle'}
+                  ${state.editingHand ? 'Kapat' : 'Profil & El Düzenle'}
                 </button>
               </div>
               <div class="player-chips-list">
-                ${players.map((p, idx) => `
-                  <span class="player-chip" style="${p.id === roomClient.playerId ? 'border-color:var(--cobalt); background:var(--cobalt-soft);' : ''}">
-                    ${escapeHtml(p.name)}${idx === 0 ? ' · Kurucu' : ''}${p.id === roomClient.playerId ? ' · Sen' : ''}
-                  </span>
-                `).join('')}
+                ${players.map((p, idx) => renderPlayerChipHtml(p, {
+                  isHost: idx === 0,
+                  isMe: p.id === roomClient.playerId,
+                  isLeader: Boolean(leaderboard[0] && leaderboard[0].id === p.id && leaderboard[0].wins > 0),
+                })).join('')}
               </div>
             </div>
 
             ${state.editingHand ? `
               <div id="hand-customizer-slot">
                 ${renderHandCustomizerHtml(state.handConfig)}
+              </div>
+              <div id="profile-customizer-slot">
+                ${renderProfileCustomizerHtml(state.profileConfig, roomClient.playerName)}
               </div>
             ` : ''}
 
@@ -273,6 +323,8 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                 <span class="field-label">Oyun Seç</span>
                 <div class="two-col">
                   <button type="button" class="seg-btn ${state.selectedGame === 'pisti' ? 'active' : ''}" data-rgame="pisti">Pişti</button>
+                  <button type="button" class="seg-btn ${state.selectedGame === 'amiral' ? 'active' : ''}" data-rgame="amiral">Amiral Battı</button>
+                  <button type="button" class="seg-btn ${state.selectedGame === 'blof' ? 'active' : ''}" data-rgame="blof">Blöf</button>
                   <button type="button" class="seg-btn ${state.selectedGame === 'ciz-bil' ? 'active' : ''}" data-rgame="ciz-bil">Çiz ve Bil</button>
                   <button type="button" class="seg-btn ${state.selectedGame === 'dortlu' ? 'active' : ''}" data-rgame="dortlu">Dörtlü Sıra</button>
                   <button type="button" class="seg-btn ${state.selectedGame === 'trivia' ? 'active' : ''}" data-rgame="trivia">Kafe Trivia</button>
@@ -280,7 +332,15 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                 </div>
               </div>
 
-              ${state.selectedGame === 'pisti' ? `
+              ${state.selectedGame === 'amiral' ? `
+                <div class="guide-tip">
+                  2 kişilik 8×8 deniz savaşı. Herkes kendi ekranında 4 gemisini gizlice dizip sırayla atış yapar.
+                </div>
+              ` : state.selectedGame === 'blof' ? `
+                <div class="guide-tip">
+                  2–6 kişilik gerçek 52’lik deste ile Blöf. Kartını kapalı at, rakibin yalanını yakala; elini ilk bitiren kazanır.
+                </div>
+              ` : state.selectedGame === 'pisti' ? `
                 <div class="panel-stack" style="gap:10px;">
                   <div>
                     <span class="field-label">Hedef Puan</span>
@@ -409,10 +469,36 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
       if (slot) {
         slot.innerHTML = renderHandCustomizerHtml(state.handConfig);
         bindHandCustomizer();
+    bindProfileCustomizer();
       }
       if (roomClient.isJoined() && roomClient.playerName) {
-        roomClient.join(roomClient.playerName, state.handConfig).catch(() => {});
+        roomClient.join(roomClient.playerName, state.handConfig, state.profileConfig).catch(() => {});
       }
+    }
+
+    function syncProfilePatch(patch) {
+      sound.playPop();
+      state.profileConfig = saveProfileConfig({ ...state.profileConfig, ...patch });
+      const slot = container.querySelector('#profile-customizer-slot');
+      if (slot) {
+        const previewName = container.querySelector('#room-name-input')?.value || roomClient.playerName || 'Oyuncu';
+        slot.innerHTML = renderProfileCustomizerHtml(state.profileConfig, previewName);
+        bindProfileCustomizer();
+      }
+      if (roomClient.isJoined() && roomClient.playerName) {
+        roomClient.join(roomClient.playerName, state.handConfig, state.profileConfig).catch(() => {});
+      }
+    }
+
+    function bindProfileCustomizer() {
+      const slot = container.querySelector('#profile-customizer-slot');
+      if (!slot) return;
+      slot.querySelectorAll('[data-prof-frame]').forEach(btn => {
+        btn.onclick = () => syncProfilePatch({ frame: btn.dataset.profFrame });
+      });
+      slot.querySelectorAll('[data-prof-badge]').forEach(btn => {
+        btn.onclick = () => syncProfilePatch({ badge: btn.dataset.profBadge });
+      });
     }
 
     function bindHandCustomizer() {
@@ -438,6 +524,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
       });
     }
     bindHandCustomizer();
+    bindProfileCustomizer();
 
     const toggleHandBtn = container.querySelector('#btn-toggle-hand-edit');
     if (toggleHandBtn) {
@@ -469,7 +556,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
         }
         joining = true;
         sound.playPop();
-        await roomClient.join(name, state.handConfig);
+        await roomClient.join(name, state.handConfig, state.profileConfig);
         joining = false;
         render();
       };

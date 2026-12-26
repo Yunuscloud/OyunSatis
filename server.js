@@ -3,9 +3,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createPistiMatch, dealNewHand, playPistiCard, resolvePistiBluff, serializePistiForPlayer } from './pisti-engine.js';
+import { createAmiralMatch, setAmiralFleet, fireAmiralShot, serializeAmiralForPlayer } from './amiral-engine.js';
+import { createBlofMatch, playBlofCards, passBlofTurn, callBlofLie, continueAfterReveal, serializeBlofForPlayer } from './blof-engine.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = process.env.PORT || 3456;
+const CAFE_CONFIG_PATH = path.join(__dirname, 'cafe-config.json');
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -25,6 +28,33 @@ const DEFAULT_HAND = {
   polish: 'none',
   nailLength: 'kisa',
 };
+
+const DEFAULT_PROFILE = {
+  frame: 'klasik',
+  badge: 'none',
+};
+
+let cafeConfig = {
+  cafeName: 'MasaOyun Kafe',
+  tableCount: 12,
+  tablePrefix: 'MASA',
+  sessionMinutes: 120,
+};
+
+try {
+  if (fs.existsSync(CAFE_CONFIG_PATH)) {
+    const saved = JSON.parse(fs.readFileSync(CAFE_CONFIG_PATH, 'utf8'));
+    if (saved && typeof saved === 'object') {
+      cafeConfig = { ...cafeConfig, ...saved };
+    }
+  }
+} catch (_) {}
+
+function persistCafeConfig() {
+  try {
+    fs.writeFileSync(CAFE_CONFIG_PATH, JSON.stringify(cafeConfig, null, 2), 'utf8');
+  } catch (_) {}
+}
 
 // In-memory table-isolated live rooms (zero cost, zero dependencies)
 const rooms = new Map();
@@ -50,15 +80,23 @@ function sanitizeHandConfig(raw) {
   };
 }
 
+function sanitizeProfileConfig(raw) {
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  return {
+    frame: String(obj.frame || 'klasik').slice(0, 14),
+    badge: String(obj.badge || 'none').slice(0, 14),
+  };
+}
+
 function getRoom(tableId) {
   const id = normalizeTableId(tableId);
   if (!rooms.has(id)) {
     rooms.set(id, {
       id,
-      players: [], // { id, name, handConfig, joinedAt }
+      players: [], // { id, name, handConfig, profileConfig, joinedAt }
       clients: new Set(), // { res, playerId }
-      disconnectTimers: new Map(), // playerId -> timeoutId
-      leaderboard: new Map(), // playerKey -> { id, name, wins, points, games }
+      disconnectTimers: new Map(),
+      leaderboard: new Map(),
       recordedMatches: new Set(),
       lastReactByPlayer: new Map(),
       game: null,
@@ -103,6 +141,30 @@ function maybeRecordPistiVictory(room) {
   recordLeaderboardEntries(room, g.matchId, entries);
 }
 
+function maybeRecordAmiralVictory(room) {
+  const g = room.game;
+  if (!g || g.type !== 'amiral' || g.phase !== 'over' || !g.winnerId) return;
+  const entries = g.seated.map(p => ({
+    id: p.id,
+    name: p.name,
+    won: p.id === g.winnerId,
+    points: p.id === g.winnerId ? 25 : 5,
+  }));
+  recordLeaderboardEntries(room, g.matchId, entries);
+}
+
+function maybeRecordBlofVictory(room) {
+  const g = room.game;
+  if (!g || g.type !== 'blof' || g.phase !== 'over' || !g.winnerId) return;
+  const entries = g.seated.map(p => ({
+    id: p.id,
+    name: p.name,
+    won: p.id === g.winnerId,
+    points: p.id === g.winnerId ? 25 : 5,
+  }));
+  recordLeaderboardEntries(room, g.matchId, entries);
+}
+
 function serializeLeaderboard(room) {
   return Array.from(room.leaderboard.values())
     .sort((a, b) => (b.wins - a.wins) || (b.points - a.points) || a.name.localeCompare(b.name, 'tr'))
@@ -138,15 +200,22 @@ function schedulePlayerDisconnect(room, playerId) {
 }
 
 function serializeRoom(room, viewerPlayerId = '') {
-  const serializedGame = room.game?.type === 'pisti'
-    ? serializePistiForPlayer(room.game, viewerPlayerId)
-    : room.game;
+  let serializedGame = room.game;
+  if (room.game?.type === 'pisti') {
+    serializedGame = serializePistiForPlayer(room.game, viewerPlayerId);
+  } else if (room.game?.type === 'amiral') {
+    serializedGame = serializeAmiralForPlayer(room.game, viewerPlayerId);
+  } else if (room.game?.type === 'blof') {
+    serializedGame = serializeBlofForPlayer(room.game, viewerPlayerId);
+  }
+
   return {
     id: room.id,
     players: room.players.map(p => ({
       id: p.id,
       name: p.name,
       handConfig: p.handConfig || DEFAULT_HAND,
+      profileConfig: p.profileConfig || DEFAULT_PROFILE,
     })),
     leaderboard: serializeLeaderboard(room),
     game: serializedGame,
@@ -208,8 +277,39 @@ const server = http.createServer(async (req, res) => {
   const urlObj = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
   const pathname = urlObj.pathname;
 
+  // --- API: Cafe Owner Business Config ---
+  if (pathname === '/api/cafe-config') {
+    if (req.method === 'GET') {
+      const activeTables = Array.from(rooms.values())
+        .filter(r => r.players.length > 0)
+        .map(r => ({ id: r.id, players: r.players.length, game: r.game?.type || null }));
+      return sendJson(res, 200, { ok: true, config: cafeConfig, activeTables });
+    }
+    if (req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const cafeName = String(body.cafeName || cafeConfig.cafeName).trim().slice(0, 36) || 'MasaOyun Kafe';
+        const tableCount = Math.max(1, Math.min(60, Math.round(Number(body.tableCount) || cafeConfig.tableCount)));
+        const tablePrefix = String(body.tablePrefix || cafeConfig.tablePrefix)
+          .trim()
+          .toUpperCase()
+          .replace(/[^A-Z0-9]/g, '')
+          .slice(0, 10) || 'MASA';
+        const sessionMinutes = [60, 90, 120, 180, 240].includes(Number(body.sessionMinutes))
+          ? Number(body.sessionMinutes)
+          : cafeConfig.sessionMinutes;
+
+        cafeConfig = { cafeName, tableCount, tablePrefix, sessionMinutes };
+        persistCafeConfig();
+        return sendJson(res, 200, { ok: true, config: cafeConfig });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+  }
+
   // --- API: Table-Isolated Live Rooms ---
-  const roomMatch = pathname.match(/^\/api\/rooms\/([^/]+)\/(stream|join|leave|state|pisti|score|react)$/);
+  const roomMatch = pathname.match(/^\/api\/rooms\/([^/]+)\/(stream|join|leave|state|pisti|amiral|blof|score|react)$/);
   if (roomMatch) {
     const tableId = decodeURIComponent(roomMatch[1]);
     const action = roomMatch[2];
@@ -221,7 +321,6 @@ const server = http.createServer(async (req, res) => {
         'Content-Type': 'text/event-stream; charset=utf-8',
         'Cache-Control': 'no-cache, no-transform',
         Connection: 'keep-alive',
-        'X-Accel-Buffering': 'no',
       });
       const client = { res, playerId };
       room.clients.add(client);
@@ -252,15 +351,16 @@ const server = http.createServer(async (req, res) => {
         const playerId = String(body.playerId || '').slice(0, 40) || `p_${Math.random().toString(36).slice(2, 9)}`;
         const name = String(body.name || 'Misafir').trim().slice(0, 18) || 'Misafir';
         const handConfig = sanitizeHandConfig(body.handConfig);
+        const profileConfig = sanitizeProfileConfig(body.profileConfig);
 
         const existing = room.players.find(p => p.id === playerId);
         if (existing) {
           existing.name = name;
           existing.handConfig = handConfig;
+          existing.profileConfig = profileConfig;
         } else if (room.players.length < 10) {
-          room.players.push({ id: playerId, name, handConfig, joinedAt: Date.now() });
+          room.players.push({ id: playerId, name, handConfig, profileConfig, joinedAt: Date.now() });
         }
-        // Keep leaderboard display name synced if already present
         const lbEntry = room.leaderboard.get(playerId);
         if (lbEntry) lbEntry.name = name;
 
@@ -373,9 +473,7 @@ const server = http.createServer(async (req, res) => {
 
         if (op === 'play') {
           const result = playPistiCard(room.game, playerId, body.cardId, Boolean(body.asBluff), body.playStyle || 'hirsli');
-          if (!result.ok) {
-            return sendJson(res, 400, { ok: false, error: result.error });
-          }
+          if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordPistiVictory(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
@@ -383,9 +481,7 @@ const server = http.createServer(async (req, res) => {
 
         if (op === 'bluffDecision') {
           const result = resolvePistiBluff(room.game, playerId, body.decision);
-          if (!result.ok) {
-            return sendJson(res, 400, { ok: false, error: result.error });
-          }
+          if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordPistiVictory(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
@@ -415,6 +511,94 @@ const server = http.createServer(async (req, res) => {
         }
 
         return sendJson(res, 400, { ok: false, error: 'Geçersiz Pişti komutu.' });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (action === 'amiral' && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const op = body.op;
+        const playerId = String(body.playerId || '');
+
+        if (op === 'start' || op === 'rematch') {
+          if (room.players.length < 2) {
+            return sendJson(res, 400, { ok: false, error: 'Amiral Battı için 2 oyuncu gerekli.' });
+          }
+          room.game = createAmiralMatch({ players: room.players, hostId: room.game?.hostId || playerId });
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        if (op === 'setFleet') {
+          const result = setAmiralFleet(room.game, playerId, body.ships);
+          if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        if (op === 'fire') {
+          const result = fireAmiralShot(room.game, playerId, body.row, body.col);
+          if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
+          maybeRecordAmiralVictory(room);
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        return sendJson(res, 400, { ok: false, error: 'Geçersiz Amiral Battı komutu.' });
+      } catch (err) {
+        return sendJson(res, 400, { ok: false, error: err.message });
+      }
+    }
+
+    if (action === 'blof' && req.method === 'POST') {
+      try {
+        const body = await readJsonBody(req);
+        const op = body.op;
+        const playerId = String(body.playerId || '');
+
+        if (op === 'start' || op === 'rematch') {
+          if (room.players.length < 2 || room.players.length > 6) {
+            return sendJson(res, 400, { ok: false, error: 'Blöf 2 ile 6 kişi arasında oynanır.' });
+          }
+          room.game = createBlofMatch({ players: room.players, hostId: room.game?.hostId || playerId });
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        if (op === 'play') {
+          const result = playBlofCards(room.game, playerId, body.cardIds, body.declaredRank);
+          if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
+          maybeRecordBlofVictory(room);
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        if (op === 'pass') {
+          const result = passBlofTurn(room.game, playerId);
+          if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
+          maybeRecordBlofVictory(room);
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        if (op === 'callLie') {
+          const result = callBlofLie(room.game, playerId);
+          if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
+          maybeRecordBlofVictory(room);
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        if (op === 'continue') {
+          const result = continueAfterReveal(room.game);
+          if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        return sendJson(res, 400, { ok: false, error: 'Geçersiz Blöf komutu.' });
       } catch (err) {
         return sendJson(res, 400, { ok: false, error: err.message });
       }

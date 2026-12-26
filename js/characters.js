@@ -306,3 +306,108 @@ export function renderHandCustomizerHtml(rawCfg) {
     </div>
   `;
 }
+
+// ============================================================================
+// Oyuncu Çerçevesi ve Kral Tacı / Minimalist Rozetler
+// ============================================================================
+const PROFILE_CFG_KEY = 'masaoyun_profile_cfg_v1';
+
+export const PROFILE_FRAMES = [
+  { id: 'klasik', label: 'Klasik' },
+  { id: 'altin', label: 'Altın' },
+  { id: 'gumus', label: 'Gümüş' },
+  { id: 'bordo', label: 'Bordo' },
+  { id: 'zumrut', label: 'Zümrüt' },
+];
+
+export const PROFILE_BADGES = [
+  { id: 'none', label: 'Yok' },
+  { id: 'tac', label: 'Taç' },
+  { id: 'maca', label: 'Maça' },
+  { id: 'elmas', label: 'Elmas' },
+  { id: 'yildiz', label: 'Yıldız' },
+];
+
+export function normalizeProfileConfig(raw) {
+  const obj = raw && typeof raw === 'object' ? raw : {};
+  const frame = PROFILE_FRAMES.some(f => f.id === obj.frame) ? obj.frame : 'klasik';
+  const badge = PROFILE_BADGES.some(b => b.id === obj.badge) ? obj.badge : 'none';
+  return { frame, badge };
+}
+
+export function getSavedProfileConfig() {
+  try {
+    return normalizeProfileConfig(JSON.parse(localStorage.getItem(PROFILE_CFG_KEY) || 'null'));
+  } catch (_) {
+    return normalizeProfileConfig(null);
+  }
+}
+
+export function saveProfileConfig(cfg) {
+  const clean = normalizeProfileConfig(cfg);
+  localStorage.setItem(PROFILE_CFG_KEY, JSON.stringify(clean));
+  return clean;
+}
+
+export function renderBadgeIconSvg(badgeId, isLeaderCrown = false) {
+  if (isLeaderCrown || badgeId === 'tac') {
+    return `<svg class="crest-svg ${isLeaderCrown ? 'leader-crown' : ''}" viewBox="0 0 20 20" width="15" height="15" aria-hidden="true"><path d="M2.5 14.5L4 6.5L7.8 10L10 4.5L12.2 10L16 6.5L17.5 14.5H2.5Z" fill="#D9A738" stroke="#7A5608" stroke-width="1.3" stroke-linejoin="round"/><rect x="3" y="15.5" width="14" height="2" rx="1" fill="#D9A738"/></svg>`;
+  }
+  if (badgeId === 'maca') {
+    return `<svg class="crest-svg" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 3C6.8 6.8 4 9.2 4 11.7a3 3 0 0 0 5.1 2.1c-.1 1.3-.7 2.4-1.8 3.2h5.4c-1.1-.8-1.7-1.9-1.8-3.2A3 3 0 0 0 16 11.7C16 9.2 13.2 6.8 10 3Z" fill="currentColor"/></svg>`;
+  }
+  if (badgeId === 'elmas') {
+    return `<svg class="crest-svg" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 2.5L16.5 10L10 17.5L3.5 10L10 2.5Z" fill="#B8202A"/></svg>`;
+  }
+  if (badgeId === 'yildiz') {
+    return `<svg class="crest-svg" viewBox="0 0 20 20" width="14" height="14" aria-hidden="true"><path d="M10 2.5L12.3 7.3L17.5 8L13.7 11.6L14.6 16.8L10 14.3L5.4 16.8L6.3 11.6L2.5 8L7.7 7.3L10 2.5Z" fill="#D9A738" stroke="#7A5608" stroke-width="1"/></svg>`;
+  }
+  return '';
+}
+
+export function renderPlayerChipHtml(player, { isHost = false, isMe = false, isLeader = false } = {}) {
+  const prof = normalizeProfileConfig(player?.profileConfig);
+  const safeName = String(player?.name || 'Oyuncu')
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;');
+  const icon = isLeader
+    ? renderBadgeIconSvg('tac', true)
+    : (prof.badge !== 'none' ? renderBadgeIconSvg(prof.badge, false) : '');
+  return `
+    <span class="player-chip frame-${prof.frame} ${isMe ? 'is-me-chip' : ''}">
+      ${icon}
+      <span>${safeName}${isHost ? ' · Kurucu' : ''}${isMe ? ' · Sen' : ''}</span>
+    </span>
+  `;
+}
+
+export function renderProfileCustomizerHtml(rawCfg, previewName = 'Oyuncu') {
+  const cfg = normalizeProfileConfig(rawCfg);
+  const display = (previewName || '').trim() || 'Oyuncu';
+  return `
+    <div class="profile-customizer">
+      <div class="profile-preview-row">
+        ${renderPlayerChipHtml({ name: display, profileConfig: cfg }, { isMe: false })}
+      </div>
+
+      <div>
+        <span class="field-label" style="margin-bottom:5px;">Çerçeve</span>
+        <div class="swatch-strip">
+          ${PROFILE_FRAMES.map(f => `
+            <button type="button" class="polish-none-btn ${cfg.frame === f.id ? 'active' : ''}" data-prof-frame="${f.id}">${f.label}</button>
+          `).join('')}
+        </div>
+      </div>
+
+      <div>
+        <span class="field-label" style="margin-bottom:5px;">Simge</span>
+        <div class="swatch-strip">
+          ${PROFILE_BADGES.map(b => `
+            <button type="button" class="polish-none-btn ${cfg.badge === b.id ? 'active' : ''}" data-prof-badge="${b.id}">${b.label}</button>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `;
+}
