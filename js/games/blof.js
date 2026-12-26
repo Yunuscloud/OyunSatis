@@ -102,6 +102,7 @@ export function mountBlof(container, onExit) {
     const others = g.seated.filter(p => p.id !== myId);
     const canCallLie = g.phase === 'playing' && g.lastPlay && g.lastPlay.playerId !== myId;
     const mustDeclareRank = isMyTurn && !g.currentRank;
+    const prevHandScroll = container.querySelector('.blof-hand-wrap')?.scrollLeft || 0;
 
     container.innerHTML = `
       <div>
@@ -216,6 +217,11 @@ export function mountBlof(container, onExit) {
 
     bindHeaderActions(container, 'blof', onExit, onExit);
 
+    const handWrap = container.querySelector('.blof-hand-wrap');
+    if (handWrap && prevHandScroll > 0) {
+      handWrap.scrollLeft = prevHandScroll;
+    }
+
     if (isMyTurn) {
       container.querySelectorAll('[data-blof-card]').forEach(el => {
         el.onclick = () => {
@@ -223,11 +229,17 @@ export function mountBlof(container, onExit) {
           sound.playPop();
           if (selectedIds.has(cid)) {
             selectedIds.delete(cid);
+            el.classList.remove('selected-card');
           } else if (selectedIds.size < 4) {
             selectedIds.add(cid);
+            el.classList.add('selected-card');
           }
           errorMsg = '';
-          render();
+          const playBtnEl = container.querySelector('#btn-blof-play');
+          if (playBtnEl) {
+            playBtnEl.disabled = selectedIds.size === 0;
+            playBtnEl.textContent = selectedIds.size > 0 ? `${selectedIds.size} Kartı Kapalı At` : 'Kart Seç (1–4)';
+          }
         };
       });
 
