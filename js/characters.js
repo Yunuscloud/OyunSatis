@@ -212,6 +212,106 @@ export function renderActionHandSvg(rawCfg, extraClass = '') {
   `;
 }
 
+// Partner's hand forming the iconic Turkish "Halka / O" ring with thumb & index finger!
+export function renderRingHandSvg(rawCfg, extraClass = '') {
+  const v = resolveVisuals(rawCfg);
+  const nailSize = v.isLongNail ? 8 : 5.5;
+  return `
+    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 160 175" fill="none" aria-hidden="true">
+      <!-- Forearm & Sleeve coming from across the table -->
+      <path d="M50 0 L56 44 L106 44 L114 0 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <path d="M46 0 L50 24 L112 24 L116 0 Z" fill="${v.sleeve}"/>
+      ${v.accessory === 'watch' ? `
+        <rect x="52" y="25" width="58" height="10" rx="3" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.4"/>
+        <circle cx="81" cy="30" r="10" fill="#1A2027" stroke="#DCE3EA" stroke-width="2"/>
+      ` : v.accessory === 'leather' ? `
+        <rect x="53" y="26" width="56" height="9" rx="4" fill="#4D2F1C" stroke="#2B190D" stroke-width="1.4"/>
+      ` : v.accessory === 'bracelet' ? `
+        <rect x="53" y="27" width="56" height="6.5" rx="3" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.4"/>
+      ` : ''}
+      <!-- Palm -->
+      <path d="M48 44 C44 68 48 92 64 102 L106 98 C118 86 118 62 110 44 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <!-- Curled middle, ring, pinky fingers extending gracefully to the side -->
+      <rect x="100" y="76" width="16" height="46" rx="8" transform="rotate(-16 100 76)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <rect x="112" y="68" width="15" height="42" rx="7.5" transform="rotate(-24 112 68)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <rect x="122" y="62" width="14" height="36" rx="7" transform="rotate(-32 122 62)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <!-- Nails on fanned fingers -->
+      <ellipse cx="114" cy="117" rx="4.5" ry="${nailSize}" transform="rotate(-16 114 117)" fill="${v.nail}"/>
+      <ellipse cx="131" cy="104" rx="4.2" ry="${nailSize * 0.9}" transform="rotate(-24 131 104)" fill="${v.nail}"/>
+      <ellipse cx="141" cy="92" rx="3.8" ry="${nailSize * 0.8}" transform="rotate(-32 141 92)" fill="${v.nail}"/>
+      <!-- Iconic Thumb + Index Finger forming the open TARGET RING ("O") -->
+      <path d="M58 84 C32 94 26 130 44 150 C58 164 84 162 96 146 C108 130 104 98 84 86"
+        stroke="${v.skin}" stroke-width="17" stroke-linecap="round" fill="none"/>
+      <path d="M58 84 C32 94 26 130 44 150 C58 164 84 162 96 146 C108 130 104 98 84 86"
+        stroke="${v.skinShadow}" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      <!-- Crisp inner ring outline so the "O" hole is unmistakable -->
+      <circle cx="67" cy="123" r="21" fill="rgba(224, 182, 84, 0.14)" stroke="${v.skinShadow}" stroke-width="2.2"/>
+      <!-- Touching thumb + index tips & nails at the bottom of the ring -->
+      <ellipse cx="63" cy="151" rx="6" ry="4.5" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="1"/>
+      <ellipse cx="74" cy="150" rx="6" ry="4.5" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="1"/>
+      ${v.accessory === 'ring' ? `<rect x="114" y="84" width="16" height="5" rx="2.2" transform="rotate(-24 114 84)" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
+    </svg>
+  `;
+}
+
+// Customized Fist Hand SVG (for Team Fist Bump & Cafe Table Double-Knock!)
+export function renderFistHandSvg(rawCfg, extraClass = '') {
+  const v = resolveVisuals(rawCfg);
+  return `
+    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 140 150" fill="none" aria-hidden="true">
+      <path d="M46 150 L50 106 L94 106 L100 150 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <path d="M42 150 L46 128 L98 128 L102 150 Z" fill="${v.sleeve}"/>
+      ${v.accessory === 'watch' ? `
+        <rect x="47" y="112" width="50" height="10" rx="3" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.4"/>
+        <circle cx="72" cy="117" r="9.5" fill="#1A2027" stroke="#DCE3EA" stroke-width="2"/>
+      ` : v.accessory === 'leather' ? `
+        <rect x="48" y="113" width="48" height="9" rx="4" fill="#4D2F1C" stroke="#2B190D" stroke-width="1.4"/>
+      ` : v.accessory === 'bracelet' ? `
+        <rect x="48" y="114" width="48" height="6.5" rx="3" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.4"/>
+      ` : ''}
+      <!-- Clenched Knuckles -->
+      <rect x="34" y="42" width="20" height="40" rx="9" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <rect x="53" y="36" width="21" height="44" rx="9.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <rect x="73" y="38" width="21" height="42" rx="9.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <rect x="92" y="46" width="18" height="36" rx="8.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      ${v.accessory === 'ring' ? `<rect x="72" y="54" width="22" height="5.5" rx="2.4" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
+      <!-- Fist Body & Wrapped Thumb -->
+      <path d="M35 72 C35 64 109 64 109 74 L104 104 C98 112 86 114 72 114 C56 114 42 110 38 100 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <path d="M36 82 C46 72 72 72 80 82 C84 88 76 96 62 96 L42 94 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <ellipse cx="74" cy="84" rx="5.5" ry="4" fill="${v.nail}"/>
+    </svg>
+  `;
+}
+
+// Customized Two-Finger Victory / Salute Hand SVG (for Solo Pişti & Joker +20!)
+export function renderSaluteHandSvg(rawCfg, extraClass = '') {
+  const v = resolveVisuals(rawCfg);
+  const fw = v.isFemale ? 15.5 : 18.5;
+  const nailH = v.isLongNail ? 16 : 11;
+  return `
+    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 140 165" fill="none" aria-hidden="true">
+      <path d="M48 165 L52 122 L98 122 L104 165 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <path d="M44 165 L48 142 L102 142 L106 165 Z" fill="${v.sleeve}"/>
+      ${v.accessory === 'watch' ? `
+        <rect x="49" y="126" width="52" height="10" rx="3" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.4"/>
+        <circle cx="75" cy="131" r="9.5" fill="#1A2027" stroke="#DCE3EA" stroke-width="2"/>
+      ` : ''}
+      <!-- Extended Index & Middle Fingers (Classic "Selam / Aldım" V-flick) -->
+      <rect x="46" y="18" width="${fw}" height="74" rx="${fw / 2}" transform="rotate(-11 54 88)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <rect x="74" y="16" width="${fw}" height="76" rx="${fw / 2}" transform="rotate(11 82 88)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <rect x="42" y="22" width="${fw * 0.56}" height="${nailH}" rx="4.5" transform="rotate(-11 54 88)" fill="${v.nail}"/>
+      <rect x="80" y="20" width="${fw * 0.56}" height="${nailH}" rx="4.5" transform="rotate(11 82 88)" fill="${v.nail}"/>
+      <!-- Folded Ring & Pinky + Palm -->
+      <rect x="88" y="70" width="18" height="34" rx="8.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <rect x="102" y="76" width="16" height="30" rx="8" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      ${v.accessory === 'ring' ? `<rect x="87" y="83" width="20" height="5" rx="2.2" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
+      <path d="M42 82 C44 72 114 74 114 90 L108 118 C102 126 88 128 72 128 C54 128 42 120 42 104 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <path d="M42 96 C54 82 82 84 88 94 C90 100 80 108 64 108 L44 106 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      <ellipse cx="81" cy="95" rx="5.5" ry="4" fill="${v.nail}"/>
+    </svg>
+  `;
+}
+
 // Rich, nameless live Hand Customizer UI
 export function renderHandCustomizerHtml(rawCfg) {
   const cfg = normalizeHandConfig(rawCfg);

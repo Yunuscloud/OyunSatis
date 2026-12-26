@@ -17,6 +17,25 @@ export function mountBlof(container, onExit) {
   let lastEventAt = 0;
   let errorMsg = '';
   let reactionTimers = [];
+  let lastTickSec = -1;
+
+  let countdownInterval = setInterval(() => {
+    const g = roomClient.roomState?.game;
+    const pill = container.querySelector('#blof-turn-timer');
+    if (!g || g.type !== 'blof' || !pill) return;
+    if (!g.turnDeadlineAt || g.phase === 'over') {
+      pill.classList.add('hidden');
+      return;
+    }
+    const rem = Math.max(0, Math.ceil((g.turnDeadlineAt - Date.now()) / 1000));
+    pill.classList.remove('hidden');
+    pill.textContent = `${rem}s`;
+    pill.classList.toggle('urgent', rem <= 3);
+    if (rem <= 3 && rem > 0 && rem !== lastTickSec && g.activePlayerId === roomClient.playerId) {
+      lastTickSec = rem;
+      sound.playTick();
+    }
+  }, 250);
 
   const unsub = roomClient.subscribe((room) => {
     const g = room.game;
@@ -103,6 +122,7 @@ export function mountBlof(container, onExit) {
     const canCallLie = g.phase === 'playing' && g.lastPlay && g.lastPlay.playerId !== myId;
     const canPickRank = isMyTurn && (g.freeRank || !g.currentRank);
     const activeDeclaredRank = g.freeRank ? chosenRank : (g.currentRank || chosenRank);
+    const remSec = g.turnDeadlineAt ? Math.max(0, Math.ceil((g.turnDeadlineAt - Date.now()) / 1000)) : null;
     const prevHandScroll = container.querySelector('.blof-hand-wrap')?.scrollLeft || 0;
 
     container.innerHTML = `
@@ -113,9 +133,14 @@ export function mountBlof(container, onExit) {
           <div id="blof-react-slot" class="table-react-slot" aria-live="polite"></div>
 
           <div class="pisti-top-minimal">
-            <span class="pisti-turn-indicator ${isMyTurn ? 'my-turn' : ''}">
-              ${g.phase === 'reveal' ? 'Kartlar Açıldı' : isMyTurn ? 'Sıra sende' : escapeHtml(activePlayer?.name || '')}
-            </span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="pisti-turn-indicator ${isMyTurn ? 'my-turn' : ''}">
+                ${g.phase === 'reveal' ? 'Kartlar Açıldı' : isMyTurn ? 'Sıra sende' : escapeHtml(activePlayer?.name || '')}
+              </span>
+              <span id="blof-turn-timer" class="turn-countdown-pill ${remSec !== null && remSec <= 3 ? 'urgent' : ''} ${remSec === null ? 'hidden' : ''}">
+                ${remSec !== null ? `${remSec}s` : '10s'}
+              </span>
+            </div>
             <span class="pisti-turn-indicator">
               ${g.freeRank ? 'Serbest Değer' : (g.currentRank ? `Değer: ${formatRank(g.currentRank)}` : 'İlk Değer')} · Yer: ${g.pileCount}
             </span>
@@ -301,6 +326,7 @@ export function mountBlof(container, onExit) {
 
   render();
   return () => {
+    clearInterval(countdownInterval);
     for (const t of reactionTimers) clearTimeout(t);
     unsub();
     unsubReact();

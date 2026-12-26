@@ -99,10 +99,202 @@ function getRoom(tableId) {
       leaderboard: new Map(),
       recordedMatches: new Set(),
       lastReactByPlayer: new Map(),
+      turnTimer: null,
       game: null,
     });
   }
   return rooms.get(id);
+}
+
+const TURN_TIMEOUT_MS = 10000;
+
+function clearTurnTimeout(room) {
+  if (room.turnTimer) {
+    clearTimeout(room.turnTimer);
+    room.turnTimer = null;
+  }
+  if (room.game) {
+    room.game.turnDeadlineAt = null;
+  }
+}
+
+function findDortluWinnerServer(board, rows, cols) {
+  const dirs = [[0, 1], [1, 0], [1, 1], [1, -1]];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const val = board[r][c];
+      if (!val) continue;
+      for (const [dr, dc] of dirs) {
+        const cells = [[r, c]];
+        for (let k = 1; k < 4; k++) {
+          const nr = r + dr * k;
+          const nc = c + dc * k;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols && board[nr][nc] === val) {
+            cells.push([nr, nc]);
+          }
+        }
+        if (cells.length === 4) return { winner: val, cells };
+      }
+    }
+  }
+  const full = board[0].every(v => v !== 0);
+  return full ? { winner: 3, cells: [] } : { winner: 0, cells: [] };
+}
+
+function scheduleTurnTimeout(room, extraDelayMs = 0) {
+  clearTurnTimeout(room);
+  const g = room.game;
+  if (!g) return;
+
+  let ms = 0;
+  let handler = null;
+
+  if (g.type === 'pisti') {
+    if (g.phase === 'playing') {
+      ms = TURN_TIMEOUT_MS + extraDelayMs;
+      handler = () => {
+        const active = g.seated[g.turnIdx];
+        const hand = active ? (g.hands[active.id] || []) : [];
+        if (!active || hand.length === 0) return;
+        const card = hand[0];
+        const res = playPistiCard(g, active.id, card.id, false, 'sakin', true);
+        if (res.ok) {
+          maybeRecordPistiVictory(room);
+          scheduleTurnTimeout(room);
+          broadcastRoom(room);
+        }
+      };
+    } else if (g.phase === 'bluffChallenge' && g.pendingBluff) {
+      ms = TURN_TIMEOUT_MS;
+      handler = () => {
+        const res = resolvePistiBluff(g, g.pendingBluff.challengerId, 'accept');
+        if (res.ok) {
+          maybeRecordPistiVictory(room);
+          scheduleTurnTimeout(room);
+          broadcastRoom(room);
+        }
+      };
+    }
+  } else if (g.type === 'blof') {
+    if (g.phase === 'playing') {
+      ms = TURN_TIMEOUT_MS;
+      handler = () => {
+        const active = g.seated[g.turnIdx];
+        const hand = active ? (g.hands[active.id] || []) : [];
+        if (!active || hand.length === 0) return;
+        const matching = g.currentRank ? hand.find(c => c.rank === g.currentRank) : null;
+        const chosen = matching || hand[0];
+        const rank = g.freeRank ? chosen.rank : (g.currentRank || chosen.rank);
+        const res = playBlofCards(g, active.id, [chosen.id], rank);
+        if (res.ok) {
+          maybeRecordBlofVictory(room);
+          scheduleTurnTimeout(room);
+          broadcastRoom(room);
+        }
+      };
+    } else if (g.phase === 'reveal') {
+      ms = 8000;
+      handler = () => {
+        const res = continueAfterReveal(g);
+        if (res.ok) {
+          scheduleTurnTimeout(room);
+          broadcastRoom(room);
+        }
+      };
+    }
+  } else if (g.type === 'amiral') {
+    if (g.phase === 'setup') {
+      ms = 15000;
+      handler = () => {
+        for (const p of g.seated) {
+          if (!g.ready[p.id]) {
+            setAmiralFleet(g, p.id, g.fleets[p.id]);
+          }
+        }
+        scheduleTurnTimeout(room);
+        broadcastRoom(room);
+      };
+    } else if (g.phase === 'playing') {
+      ms = TURN_TIMEOUT_MS;
+      handler = () => {
+        const active = g.seated[g.turnIdx];
+        if (!active) return;
+        const grid = g.shots[active.id] || [];
+        const open = [];
+        for (let r = 0; r < g.gridSize; r++) {
+          for (let c = 0; c < g.gridSize; c++) {
+            if (grid[r]?.[c] === 0) open.push([r, c]);
+          }
+        }
+        if (open.length === 0) return;
+        const [r, c] = open[Math.floor(Math.random() * open.length)];
+        const res = fireAmiralShot(g, active.id, r, c);
+        if (res.ok) {
+          maybeRecordAmiralVictory(room);
+          scheduleTurnTimeout(room);
+          broadcastRoom(room);
+        }
+      };
+    }
+  } else if (g.type === 'dortlu' && g.winner === 0 && Array.isArray(g.board)) {
+    ms = TURN_TIMEOUT_MS;
+    handler = () => {
+      const cols = g.cols || 7;
+      const rows = g.rows || 6;
+      const center = Math.floor(cols / 2);
+      const colOrder = Array.from({ length: cols }, (_, i) => i).sort((a, b) => Math.abs(a - center) - Math.abs(b - center));
+      const validCol = colOrder.find(c => g.board[0]?.[c] === 0);
+      if (validCol === undefined) return;
+      let targetRow = -1;
+      for (let r = rows - 1; r >= 0; r--) {
+        if (g.board[r][validCol] === 0) { targetRow = r; break; }
+      }
+      if (targetRow === -1) return;
+      g.board[targetRow][validCol] = g.turn;
+      const res = findDortluWinnerServer(g.board, rows, cols);
+      if (res.winner === 1) g.score1 = (g.score1 || 0) + 1;
+      if (res.winner === 2) g.score2 = (g.score2 || 0) + 1;
+      g.winner = res.winner;
+      g.winCells = res.cells;
+      if (res.winner === 0) g.turn = g.turn === 1 ? 2 : 1;
+      g.updatedAt = Date.now();
+      const neededWins = Math.ceil((g.bestOf || 1) / 2);
+      if ((g.score1 >= neededWins || g.score2 >= neededWins) && g.matchId) {
+        const p1Won = g.score1 >= neededWins;
+        recordLeaderboardEntries(room, g.matchId, [
+          { id: g.p1Id, name: g.p1Name, won: p1Won, points: g.score1 * 10 },
+          { id: g.p2Id, name: g.p2Name, won: !p1Won, points: g.score2 * 10 },
+        ]);
+      }
+      scheduleTurnTimeout(room);
+      broadcastRoom(room);
+    };
+  } else if (g.type === 'ciz-bil' && g.stage === 'chooseWord' && Array.isArray(g.wordChoices) && g.wordChoices.length > 0) {
+    ms = TURN_TIMEOUT_MS;
+    handler = () => {
+      const chosen = g.wordChoices[0];
+      g.stage = 'drawing';
+      g.word = chosen;
+      g.actions = [];
+      g.guessedIds = [];
+      g.roundDeltas = {};
+      g.teamRoundDeltas = {};
+      g.turnEndsAt = Date.now() + (g.duration || 60) * 1000;
+      g.updatedAt = Date.now();
+      g.messages = [{ name: 'Masa', text: 'Süre doldu, kelime otomatik seçildi.', hit: false }];
+      clearTurnTimeout(room);
+      broadcastRoom(room);
+    };
+  }
+
+  if (ms > 0 && handler) {
+    g.turnDeadlineAt = Date.now() + ms;
+    room.turnTimer = setTimeout(() => {
+      room.turnTimer = null;
+      if (room.game !== g) return;
+      try { handler(); } catch (_) {}
+    }, ms);
+  }
 }
 
 function recordLeaderboardEntries(room, matchId, entries) {
@@ -190,6 +382,7 @@ function schedulePlayerDisconnect(room, playerId) {
     const before = room.players.length;
     room.players = room.players.filter(p => p.id !== playerId);
     if (room.players.length === 0) {
+      clearTurnTimeout(room);
       room.game = null;
     }
     if (room.players.length !== before) {
@@ -377,6 +570,7 @@ const server = http.createServer(async (req, res) => {
         cancelPlayerDisconnect(room, body.playerId);
         room.players = room.players.filter(p => p.id !== body.playerId);
         if (room.players.length === 0) {
+          clearTurnTimeout(room);
           room.game = null;
         }
         broadcastRoom(room);
@@ -390,12 +584,14 @@ const server = http.createServer(async (req, res) => {
       try {
         const body = await readJsonBody(req);
         if (body.clear) {
+          clearTurnTimeout(room);
           room.game = null;
         } else if (body.game) {
           room.game = {
             ...body.game,
             updatedAt: Date.now(),
           };
+          scheduleTurnTimeout(room);
         }
         broadcastRoom(room);
         return sendJson(res, 200, { ok: true, room: serializeRoom(room) });
@@ -466,7 +662,9 @@ const server = http.createServer(async (req, res) => {
             hostId: playerId,
             targetScore: body.targetScore || 151,
             bluffEnabled: Boolean(body.bluffEnabled),
+            teamOrder: Array.isArray(body.teamOrder) ? body.teamOrder : null,
           });
+          scheduleTurnTimeout(room, 1800);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -475,6 +673,8 @@ const server = http.createServer(async (req, res) => {
           const result = playPistiCard(room.game, playerId, body.cardId, Boolean(body.asBluff), body.playStyle || 'hirsli');
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordPistiVictory(room);
+          const extra = room.game.lastEvent?.type === 'pisti' || room.game.lastEvent?.type === 'doublePisti' ? 2500 : 0;
+          scheduleTurnTimeout(room, extra);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -483,6 +683,7 @@ const server = http.createServer(async (req, res) => {
           const result = resolvePistiBluff(room.game, playerId, body.decision);
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordPistiVictory(room);
+          scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -492,6 +693,7 @@ const server = http.createServer(async (req, res) => {
             return sendJson(res, 400, { ok: false, error: 'Aktif Pişti oyunu yok.' });
           }
           dealNewHand(room.game);
+          scheduleTurnTimeout(room, 1800);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -505,7 +707,9 @@ const server = http.createServer(async (req, res) => {
             hostId: room.game?.hostId || playerId,
             targetScore: room.game?.targetScore || 151,
             bluffEnabled: Boolean(room.game?.bluffEnabled),
+            teamOrder: room.game?.teamOrder || null,
           });
+          scheduleTurnTimeout(room, 1800);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -527,6 +731,7 @@ const server = http.createServer(async (req, res) => {
             return sendJson(res, 400, { ok: false, error: 'Amiral Battı için 2 oyuncu gerekli.' });
           }
           room.game = createAmiralMatch({ players: room.players, hostId: room.game?.hostId || playerId });
+          scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -534,6 +739,7 @@ const server = http.createServer(async (req, res) => {
         if (op === 'setFleet') {
           const result = setAmiralFleet(room.game, playerId, body.ships);
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
+          if (room.game.phase === 'playing') scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -542,6 +748,7 @@ const server = http.createServer(async (req, res) => {
           const result = fireAmiralShot(room.game, playerId, body.row, body.col);
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordAmiralVictory(room);
+          scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -564,6 +771,7 @@ const server = http.createServer(async (req, res) => {
           }
           const freeRank = op === 'rematch' ? Boolean(room.game?.freeRank) : Boolean(body.freeRank);
           room.game = createBlofMatch({ players: room.players, hostId: room.game?.hostId || playerId, freeRank });
+          scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -572,6 +780,7 @@ const server = http.createServer(async (req, res) => {
           const result = playBlofCards(room.game, playerId, body.cardIds, body.declaredRank);
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordBlofVictory(room);
+          scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -580,6 +789,7 @@ const server = http.createServer(async (req, res) => {
           const result = passBlofTurn(room.game, playerId);
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordBlofVictory(room);
+          scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -588,6 +798,7 @@ const server = http.createServer(async (req, res) => {
           const result = callBlofLie(room.game, playerId);
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordBlofVictory(room);
+          scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }
@@ -595,6 +806,7 @@ const server = http.createServer(async (req, res) => {
         if (op === 'continue') {
           const result = continueAfterReveal(room.game);
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
+          scheduleTurnTimeout(room);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
         }

@@ -276,6 +276,7 @@ export function serializeBlofForPlayer(game, viewerPlayerId) {
       : null,
     turnIdx: game.turnIdx,
     activePlayerId: game.seated[game.turnIdx]?.id || null,
+    turnDeadlineAt: game.turnDeadlineAt || null,
     phase: game.phase,
     revealInfo: game.revealInfo,
     winnerId: game.winnerId,

@@ -152,6 +152,23 @@ class SoundEngine {
     this.vibrate([25, 30, 50]);
   }
 
+  // Crisp realistic palm/card slap ("ŞAAAK!") for Partner Ring Slap & High Five
+  playPalmSlap() {
+    this._noiseBurst({ filterType: 'bandpass', freq: 1450, freqEnd: 420, q: 0.7, duration: 0.09, volume: 0.38 });
+    this._thump({ freqStart: 165, freqEnd: 48, duration: 0.12, volume: 0.38 });
+    this._thump({ freqStart: 310, freqEnd: 95, duration: 0.05, volume: 0.22, type: 'triangle' });
+    this.vibrate([45, 20, 35]);
+  }
+
+  // Hollow wooden cafe table double-knock ("tık-tık!")
+  playTableDoubleKnock() {
+    this._thump({ freqStart: 185, freqEnd: 68, duration: 0.08, volume: 0.32, delay: 0 });
+    this._noiseBurst({ filterType: 'bandpass', freq: 920, q: 1.8, duration: 0.032, volume: 0.18, delay: 0 });
+    this._thump({ freqStart: 195, freqEnd: 72, duration: 0.09, volume: 0.35, delay: 0.16 });
+    this._noiseBurst({ filterType: 'bandpass', freq: 980, q: 1.8, duration: 0.035, volume: 0.2, delay: 0.16 });
+    this.vibrate([22, 65, 28]);
+  }
+
   // Clean card gather / positive feedback (mature, understated)
   playSuccess() {
     this._noiseBurst({ filterType: 'bandpass', freq: 1650, freqEnd: 900, q: 1.2, duration: 0.075, volume: 0.14 });

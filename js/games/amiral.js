@@ -48,6 +48,25 @@ export function mountAmiral(container, onExit) {
   let lastEventAt = 0;
   let errorMsg = '';
   let reactionTimers = [];
+  let lastTickSec = -1;
+
+  let countdownInterval = setInterval(() => {
+    const g = roomClient.roomState?.game;
+    const pill = container.querySelector('#amiral-turn-timer');
+    if (!g || g.type !== 'amiral' || !pill) return;
+    if (!g.turnDeadlineAt || g.phase === 'over') {
+      pill.classList.add('hidden');
+      return;
+    }
+    const rem = Math.max(0, Math.ceil((g.turnDeadlineAt - Date.now()) / 1000));
+    pill.classList.remove('hidden');
+    pill.textContent = `${rem}s`;
+    pill.classList.toggle('urgent', rem <= 3);
+    if (rem <= 3 && rem > 0 && rem !== lastTickSec && g.activePlayerId === roomClient.playerId) {
+      lastTickSec = rem;
+      sound.playTick();
+    }
+  }, 250);
 
   const unsub = roomClient.subscribe((room) => {
     const g = room.game;
@@ -204,6 +223,7 @@ export function mountAmiral(container, onExit) {
     // PLAYING & GAME OVER
     const isOver = g.phase === 'over';
     const isMyTurn = !isOver && g.activePlayerId === myId;
+    const remSec = g.turnDeadlineAt && !isOver ? Math.max(0, Math.ceil((g.turnDeadlineAt - Date.now()) / 1000)) : null;
     const winner = g.seated.find(p => p.id === g.winnerId);
     const myFleetCells = new Set();
     for (const s of (g.myFleet || [])) {
@@ -224,9 +244,14 @@ export function mountAmiral(container, onExit) {
           <div id="amiral-react-slot" class="table-react-slot" aria-live="polite"></div>
 
           <div class="pisti-top-minimal">
-            <span class="pisti-turn-indicator ${isMyTurn ? 'my-turn' : ''}">
-              ${isOver ? `${escapeHtml(winner?.name || '')} Kazandı` : isMyTurn ? 'Atış sırası sende' : `Sıra: ${escapeHtml(opp?.name || '')}`}
-            </span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="pisti-turn-indicator ${isMyTurn ? 'my-turn' : ''}">
+                ${isOver ? `${escapeHtml(winner?.name || '')} Kazandı` : isMyTurn ? 'Atış sırası sende' : `Sıra: ${escapeHtml(opp?.name || '')}`}
+              </span>
+              <span id="amiral-turn-timer" class="turn-countdown-pill ${remSec !== null && remSec <= 3 ? 'urgent' : ''} ${remSec === null ? 'hidden' : ''}">
+                ${remSec !== null ? `${remSec}s` : '10s'}
+              </span>
+            </div>
             <span class="pisti-turn-indicator">
               Kalan · Sen: ${g.myRemainingShips} · ${escapeHtml(opp?.name || 'Rakip')}: ${g.oppRemainingShips}
             </span>
@@ -304,6 +329,7 @@ export function mountAmiral(container, onExit) {
 
   render();
   return () => {
+    clearInterval(countdownInterval);
     for (const t of reactionTimers) clearTimeout(t);
     unsub();
     unsubReact();

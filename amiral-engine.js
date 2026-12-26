@@ -244,6 +244,7 @@ export function serializeAmiralForPlayer(game, viewerPlayerId) {
     ready: game.ready,
     turnIdx: game.turnIdx,
     activePlayerId: game.seated[game.turnIdx]?.id || null,
+    turnDeadlineAt: game.turnDeadlineAt || null,
     winnerId: game.winnerId,
     myFleet,
     myShots: game.shots[viewerPlayerId] || makeEmptyGrid(),

@@ -3846,3 +3846,372 @@ body.drawing-lock {
     box-shadow: none;
   }
 }
+
+
+/* ==========================================================================
+   V18 Additions: 10s Auto-Play Pill, Team Pişti Pairing & 6 Pişti Animations
+   ========================================================================== */
+
+.turn-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 36px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgba(14, 38, 29, 0.78);
+  border: 1.5px solid rgba(255, 253, 248, 0.28);
+  color: #FCE9B3;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.turn-countdown-pill.light {
+  background: var(--bg-table);
+  border-color: var(--border-strong);
+  color: var(--ink-primary);
+}
+
+.turn-countdown-pill.urgent {
+  background: #8B1D2C;
+  border-color: #FFE49E;
+  color: #FFFDF8;
+  animation: viewPop 0.25s var(--ease-bounce);
+}
+
+/* Team Pişti Partner Pairing in Room Lobby */
+.team-pairing-box {
+  background: var(--bg-table);
+  border: 2px solid var(--border-warm);
+  border-radius: 16px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.team-pair-preview {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pair-pill {
+  font-size: 0.8rem;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: #FFFDF8;
+  border: 1.5px solid var(--border-warm);
+  color: var(--ink-primary);
+  text-align: center;
+}
+
+.pair-pill.team-a {
+  border-color: var(--sage);
+  background: var(--sage-soft);
+}
+
+.pair-pill.team-b {
+  border-color: var(--cobalt);
+  background: var(--cobalt-soft);
+}
+
+/* 4-Player Team Seating Row (Partner highlighted across center) */
+.pisti-opponents-row.team-seating-row {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr 1fr;
+  gap: 6px;
+}
+
+.pisti-opponents-row.team-seating-row .pisti-opponent-seat {
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 5px;
+  font-size: 0.78rem;
+  min-width: 0;
+  text-align: center;
+}
+
+.pisti-opponents-row.team-seating-row .pisti-opponent-seat > span:first-child {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pisti-opponent-seat.partner-seat {
+  border-color: rgba(224, 182, 84, 0.65);
+  background: rgba(224, 182, 84, 0.16);
+}
+
+.partner-badge {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #E0B654;
+  color: #2B1F04;
+  font-size: 0.66rem;
+  font-weight: 800;
+  vertical-align: middle;
+  margin-left: 3px;
+}
+
+/* Team & Solo Pişti Funny Custom-Hand Animation Stages */
+.team-pisti-stage {
+  gap: 10px;
+}
+
+.team-partner-tag {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.94rem;
+  color: #FCE9B3;
+  background: rgba(14, 38, 29, 0.85);
+  border: 1.5px solid rgba(224, 182, 84, 0.6);
+  padding: 4px 14px;
+  border-radius: 999px;
+}
+
+/* 1. Partner Thumb+Index Ring Slap Arena */
+.ring-slap-arena {
+  position: relative;
+  width: 250px;
+  height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ring-target-hand {
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 146px;
+  height: 160px;
+  z-index: 2;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
+  animation: partnerRingReach 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.ring-slap-arena.slapped .ring-target-hand {
+  animation: partnerRingRecoil 0.36s var(--ease-bounce) forwards;
+}
+
+.ring-slap-cards {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  gap: 4px;
+  transform: translateY(72px) scale(0.84) rotate(-8deg);
+  opacity: 0;
+  transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.36, 1), opacity 0.16s ease;
+}
+
+.ring-slap-cards.impact {
+  transform: translateY(14px) scale(0.92) rotate(-4deg);
+  opacity: 1;
+}
+
+.mini-fx-card.authentic-card {
+  width: 68px;
+  height: 98px;
+}
+
+.ring-slapper-hand {
+  position: absolute;
+  bottom: -24px;
+  right: 8px;
+  width: 118px;
+  height: 134px;
+  z-index: 6;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
+  opacity: 0;
+  transform: translate(35px, 75px) rotate(-14deg) scale(1.1);
+}
+
+.ring-slapper-hand.impact {
+  animation: slapperStrikeRing 0.52s cubic-bezier(0.18, 1.35, 0.32, 1) forwards;
+}
+
+.ring-hit-wave {
+  z-index: 5;
+}
+
+@keyframes partnerRingReach {
+  0% { transform: translateX(-50%) translateY(-65px) scale(0.82); opacity: 0; }
+  100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+}
+
+@keyframes partnerRingRecoil {
+  0% { transform: translateX(-50%) translateY(0) scale(1); }
+  35% { transform: translateX(-50%) translateY(-12px) scale(1.06) rotate(4deg); }
+  100% { transform: translateX(-50%) translateY(-2px) scale(1) rotate(0deg); }
+}
+
+@keyframes slapperStrikeRing {
+  0% { transform: translate(32px, 74px) rotate(-14deg) scale(1.22); opacity: 0.7; }
+  45% { transform: translate(-24px, -22px) rotate(-6deg) scale(0.96); opacity: 1; }
+  75% { transform: translate(-18px, -14px) rotate(-3deg) scale(1); opacity: 1; }
+  100% { transform: translate(-12px, -8px) rotate(-4deg) scale(0.98); opacity: 0.94; }
+}
+
+/* 2. Partner High-Five Clap Arena */
+.highfive-arena,
+.fistbump-arena {
+  position: relative;
+  width: 240px;
+  height: 210px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pisti-fx-card-mini {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  gap: 6px;
+  opacity: 0.95;
+}
+
+.hf-partner-hand {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  width: 112px;
+  height: 126px;
+  z-index: 3;
+  transform: translateX(-50%) rotate(180deg) translateY(36px);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  transition: transform 0.24s cubic-bezier(0.2, 1.35, 0.36, 1);
+}
+
+.hf-actor-hand {
+  position: absolute;
+  bottom: -18px;
+  left: 50%;
+  width: 112px;
+  height: 126px;
+  z-index: 4;
+  transform: translateX(-50%) translateY(36px);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  transition: transform 0.24s cubic-bezier(0.2, 1.35, 0.36, 1);
+}
+
+.highfive-arena.clapped .hf-partner-hand {
+  transform: translateX(-54%) rotate(172deg) translateY(-18px) scale(1.06);
+}
+
+.highfive-arena.clapped .hf-actor-hand {
+  transform: translateX(-46%) rotate(-8deg) translateY(-18px) scale(1.06);
+}
+
+/* 3. Partner Fist Bump Arena */
+.fb-partner-hand {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  width: 114px;
+  height: 122px;
+  z-index: 3;
+  transform: translateX(-50%) rotate(180deg) translateY(38px);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  transition: transform 0.24s cubic-bezier(0.2, 1.4, 0.36, 1);
+}
+
+.fb-actor-hand {
+  position: absolute;
+  bottom: -10px;
+  left: 50%;
+  width: 114px;
+  height: 122px;
+  z-index: 4;
+  transform: translateX(-50%) translateY(38px);
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  transition: transform 0.24s cubic-bezier(0.2, 1.4, 0.36, 1);
+}
+
+.fistbump-arena.bumped .fb-partner-hand {
+  transform: translateX(-50%) rotate(180deg) translateY(-18px) scale(1.08);
+}
+
+.fistbump-arena.bumped .fb-actor-hand {
+  transform: translateX(-50%) translateY(-18px) scale(1.08);
+}
+
+/* 4. 2-Player Cafe Table Double-Knock ("Tık-Tık!") */
+.knock-arena,
+.salute-arena {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-right: 48px;
+}
+
+.knock-hand-wrap {
+  position: absolute;
+  right: -12px;
+  bottom: -16px;
+  width: 108px;
+  height: 116px;
+  z-index: 6;
+}
+
+.knock-fist-hand {
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.48));
+  animation: doubleTableKnock 0.85s ease-in-out 0.25s 1 both;
+}
+
+.knock-ripple {
+  position: absolute;
+  top: 28px;
+  left: 50%;
+  width: 54px;
+  height: 54px;
+  margin-left: -27px;
+  border-radius: 50%;
+  border: 2.5px solid #E0B654;
+  opacity: 0;
+  animation: knockPulse 0.42s ease-out 0.36s 2;
+}
+
+@keyframes doubleTableKnock {
+  0% { transform: translateY(-22px) scale(1.12); opacity: 0; }
+  20% { transform: translateY(0) scale(0.94); opacity: 1; }
+  45% { transform: translateY(-20px) scale(1.08); opacity: 1; }
+  68% { transform: translateY(2px) scale(0.92); opacity: 1; }
+  100% { transform: translateY(-4px) scale(1); opacity: 1; }
+}
+
+@keyframes knockPulse {
+  0% { transform: scale(0.4); opacity: 0.9; }
+  100% { transform: scale(1.9); opacity: 0; }
+}
+
+/* 5. 2-Player Two-Finger Cafe Salute Flick */
+.salute-hand-anim {
+  position: absolute;
+  right: -16px;
+  bottom: -20px;
+  width: 108px;
+  height: 126px;
+  z-index: 6;
+  filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.48));
+  animation: saluteFlick 0.95s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+}
+
+@keyframes saluteFlick {
+  0% { transform: translate(26px, 46px) rotate(-18deg) scale(0.88); opacity: 0; }
+  45% { transform: translate(0, 0) rotate(-6deg) scale(1.06); opacity: 1; }
+  72% { transform: translate(8px, -10px) rotate(14deg) scale(1.04); opacity: 1; }
+  100% { transform: translate(4px, -6px) rotate(8deg) scale(1); opacity: 1; }
+}

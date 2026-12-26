@@ -9,6 +9,23 @@ export function mountDortlu(container, onExit, options = {}) {
   let unsubReact = null;
   let reactionTimers = [];
   let reportedMatchKey = '';
+  let countdownInterval = null;
+
+  if (isLiveRoom) {
+    countdownInterval = setInterval(() => {
+      const g = roomClient.roomState?.game;
+      const pill = container.querySelector('#dortlu-turn-timer');
+      if (!g || g.type !== 'dortlu' || !pill) return;
+      if (!g.turnDeadlineAt || g.winner !== 0) {
+        pill.classList.add('hidden');
+        return;
+      }
+      const rem = Math.max(0, Math.ceil((g.turnDeadlineAt - Date.now()) / 1000));
+      pill.classList.remove('hidden');
+      pill.textContent = `${rem}s`;
+      pill.classList.toggle('urgent', rem <= 3);
+    }, 250);
+  }
 
   let state = {
     phase: isLiveRoom ? 'playing' : 'setup',
@@ -296,9 +313,12 @@ export function mountDortlu(container, onExit, options = {}) {
         <div class="board-panel" style="position:relative; text-align:center; padding:16px;">
           ${isLiveRoom ? `<div id="dortlu-reaction-slot" class="table-react-slot" aria-live="polite"></div>` : ''}
           ${state.winner === 0 ? `
-            <p style="margin:0 0 8px; font-weight:800; color:var(--ink-secondary);">
-              ${isLiveRoom ? (isMyTurn ? 'Sıra sende' : `Sıra: ${escapeHtml(turnName)}`) : `Sıra: ${escapeHtml(turnName)}`}
-            </p>
+            <div style="display:flex; align-items:center; justify-content:center; gap:8px; margin-bottom:8px;">
+              <p style="margin:0; font-weight:800; color:var(--ink-secondary);">
+                ${isLiveRoom ? (isMyTurn ? 'Sıra sende' : `Sıra: ${escapeHtml(turnName)}`) : `Sıra: ${escapeHtml(turnName)}`}
+              </p>
+              ${isLiveRoom ? `<span id="dortlu-turn-timer" class="turn-countdown-pill light">${roomClient.roomState?.game?.turnDeadlineAt ? `${Math.max(0, Math.ceil((roomClient.roomState.game.turnDeadlineAt - Date.now()) / 1000))}s` : '10s'}</span>` : ''}
+            </div>
           ` : state.winner === 3 ? `
             <h3 style="margin:0 0 8px; font-family:var(--font-display); color:var(--cobalt-lip);">Berabere</h3>
           ` : `
@@ -388,6 +408,7 @@ export function mountDortlu(container, onExit, options = {}) {
 
   render();
   return () => {
+    if (countdownInterval) clearInterval(countdownInterval);
     for (const t of reactionTimers) clearTimeout(t);
     if (unsub) unsub();
     if (unsubReact) unsubReact();

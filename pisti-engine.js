@@ -17,9 +17,17 @@ function createShuffledDeck() {
   return deck;
 }
 
-export function createPistiMatch({ players, hostId, targetScore = 151, bluffEnabled = false }) {
+export function createPistiMatch({ players, hostId, targetScore = 151, bluffEnabled = false, teamOrder = null }) {
   const count = players.length >= 4 ? 4 : 2;
-  const seated = players.slice(0, count).map((p, idx) => ({
+  let orderedPlayers = players.slice(0, count);
+  if (count === 4 && Array.isArray(teamOrder) && teamOrder.length === 4) {
+    const byId = new Map(players.map(p => [p.id, p]));
+    const mapped = teamOrder.map(id => byId.get(id)).filter(Boolean);
+    if (mapped.length === 4 && new Set(mapped.map(p => p.id)).size === 4) {
+      orderedPlayers = mapped;
+    }
+  }
+  const seated = orderedPlayers.map((p, idx) => ({
     id: p.id,
     name: p.name,
     handConfig: p.handConfig || { gender: 'm', skin: 'bugday', sleeve: 'antrasit', accessory: 'none', polish: 'none', nailLength: 'kisa' },
@@ -45,6 +53,8 @@ export function createPistiMatch({ players, hostId, targetScore = 151, bluffEnab
     isTeamMode: count === 4,
     targetScore: Number(targetScore) || 151,
     bluffEnabled: Boolean(bluffEnabled),
+    teamOrder: count === 4 ? seated.map(p => p.id) : null,
+    pistiAnimSeq: 0,
     seated,
     sides,
     handNumber: 0,
@@ -176,7 +186,7 @@ function advanceTurnOrDeal(game) {
   }
 }
 
-export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle = 'hirsli') {
+export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle = 'hirsli', autoPlayed = false) {
   if (!game || game.type !== 'pisti' || game.phase !== 'playing') {
     return { ok: false, error: 'Oyun şu an kart atmaya uygun değil.' };
   }
@@ -237,6 +247,8 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
   let eventType = 'play';
   let eventText = `${activePlayer.name}, ${played.rank}${played.suit} attı.`;
   let capturedCount = 0;
+  let pistiAnim = null;
+  let partnerMeta = null;
 
   if (topCard && (played.rank === topCard.rank || played.rank === 'J')) {
     const isSingleOnTable = game.tablePile.length === 1;
@@ -244,6 +256,24 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
     capturedCount = pileCount;
 
     if (isSingleOnTable && played.rank === topCard.rank) {
+      const seq = game.pistiAnimSeq || 0;
+      game.pistiAnimSeq = seq + 1;
+      if (game.isTeamMode) {
+        const teamAnims = ['partnerRingSlap', 'partnerHighFive', 'partnerFistBump'];
+        pistiAnim = teamAnims[seq % teamAnims.length];
+        const partner = game.seated.find(p => p.teamIdx === sideIdx && p.id !== activePlayer.id);
+        if (partner) {
+          partnerMeta = {
+            partnerId: partner.id,
+            partnerName: partner.name,
+            partnerHand: partner.handConfig || { gender: 'm', skin: 'bugday', sleeve: 'antrasit', accessory: 'none', polish: 'none', nailLength: 'kisa' },
+          };
+        }
+      } else {
+        const soloAnims = ['pistiFlip', 'tableKnockSweep', 'twoFingerSalute'];
+        pistiAnim = soloAnims[seq % soloAnims.length];
+      }
+
       if (played.rank === 'J') {
         game.pistiBonus[sideIdx] += 20;
         game.pistiCount[sideIdx] += 1;
@@ -275,13 +305,16 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
     by: activePlayer.name,
     byId: activePlayer.id,
     byHand: activePlayer.handConfig || { gender: 'm', skin: 'bugday', sleeve: 'antrasit', accessory: 'none', polish: 'none', nailLength: 'kisa' },
+    ...(partnerMeta || {}),
+    pistiAnim,
+    autoPlayed: Boolean(autoPlayed),
     sideIdx,
     style: playStyle === 'sakin' ? 'sakin' : 'hirsli',
     card: played,
     prevTopCard: topCard,
     capturedCount,
     beforeCount,
-    text: eventText,
+    text: autoPlayed ? `${activePlayer.name} süre doldu, otomatik attı.` : eventText,
     at: Date.now(),
   };
 
@@ -400,6 +433,7 @@ export function serializePistiForPlayer(game, viewerPlayerId) {
     pistiCount: game.pistiCount,
     turnIdx: game.turnIdx,
     activePlayerId: game.seated[game.turnIdx]?.id || null,
+    turnDeadlineAt: game.turnDeadlineAt || null,
     pendingBluff: safePendingBluff,
     lastEvent: game.lastEvent,
     handBreakdown: game.handBreakdown,

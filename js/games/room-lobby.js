@@ -27,6 +27,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     // Pişti settings
     pistiTarget: 151,
     pistiBluff: false,
+    pistiPartnerId: null,
     // Blöf settings
     blofFreeRank: false,
     // Çiz ve Bil settings
@@ -83,11 +84,20 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
         render();
         return;
       }
+      let teamOrder = null;
+      if (players.length === 4) {
+        const hostPlayer = players[0];
+        const others = players.slice(1);
+        const partner = others.find(p => p.id === state.pistiPartnerId) || others[1];
+        const opps = others.filter(p => p.id !== partner.id);
+        teamOrder = [hostPlayer.id, opps[0].id, partner.id, opps[1].id];
+      }
       sound.playPop();
       const res = await roomClient.pistiAction({
         op: 'start',
         targetScore: state.pistiTarget,
         bluffEnabled: state.pistiBluff,
+        teamOrder,
       });
       if (!res.ok) {
         sound.playTabu();
@@ -376,8 +386,28 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
                       <button type="button" class="seg-btn ${state.pistiBluff ? 'active' : ''}" data-pb="1">Blöflü</button>
                     </div>
                   </div>
+                  ${players.length === 4 ? (() => {
+                    const p0 = players[0];
+                    const rest = players.slice(1);
+                    const partner = rest.find(p => p.id === state.pistiPartnerId) || rest[1];
+                    const opps = rest.filter(p => p.id !== partner.id);
+                    return `
+                      <div class="team-pairing-box">
+                        <span class="field-label" style="margin-bottom:6px;">Takım Eşleşmesi · ${escapeHtml(p0.name)} kiminle eş olsun?</span>
+                        <div class="segmented">
+                          ${rest.map(c => `
+                            <button type="button" class="seg-btn ${partner.id === c.id ? 'active' : ''}" data-ppartner="${escapeHtml(c.id)}">${escapeHtml(c.name)}</button>
+                          `).join('')}
+                        </div>
+                        <div class="team-pair-preview">
+                          <span class="pair-pill team-a">1. Takım: <strong>${escapeHtml(p0.name)} &amp; ${escapeHtml(partner.name)}</strong></span>
+                          <span class="pair-pill team-b">2. Takım: <strong>${escapeHtml(opps[0].name)} &amp; ${escapeHtml(opps[1].name)}</strong></span>
+                        </div>
+                      </div>
+                    `;
+                  })() : ''}
                   <div class="guide-tip">
-                    52’lik gerçek deste. Pişti +10, Joker ile Pişti +20 puan. ${players.length === 4 ? '4 kişiyle eşli oynanır.' : '2 kişi veya 4 kişiyle başlar.'}
+                    52’lik gerçek deste. Pişti +10, Joker ile Pişti +20 puan. ${players.length === 4 ? '4 kişiyle seçilen takımlarla eşli oynanır.' : '2 kişi veya 4 kişiyle başlar.'}
                   </div>
                 </div>
               ` : state.selectedGame === 'ciz-bil' ? `
@@ -616,6 +646,7 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
     container.querySelectorAll('[data-rgame]').forEach(b => { b.onclick = () => { sound.playPop(); state.selectedGame = b.dataset.rgame; state.roomError = ''; render(); }; });
     container.querySelectorAll('[data-pt]').forEach(b => { b.onclick = () => { sound.playPop(); state.pistiTarget = Number(b.dataset.pt); render(); }; });
     container.querySelectorAll('[data-pb]').forEach(b => { b.onclick = () => { sound.playPop(); state.pistiBluff = b.dataset.pb === '1'; render(); }; });
+    container.querySelectorAll('[data-ppartner]').forEach(b => { b.onclick = () => { sound.playPop(); state.pistiPartnerId = b.dataset.ppartner; render(); }; });
     container.querySelectorAll('[data-blf]').forEach(b => { b.onclick = () => { sound.playPop(); state.blofFreeRank = b.dataset.blf === '1'; render(); }; });
     container.querySelectorAll('[data-cbm]').forEach(b => { b.onclick = () => { sound.playPop(); state.cbMode = b.dataset.cbm; render(); }; });
     container.querySelectorAll('[data-cbd]').forEach(b => { b.onclick = () => { sound.playPop(); state.cbDuration = Number(b.dataset.cbd); render(); }; });

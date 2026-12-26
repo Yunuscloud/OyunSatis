@@ -296,7 +296,17 @@ export function mountCizBil(container, onExit) {
     if (liveTimerId) clearInterval(liveTimerId);
     liveTimerId = setInterval(async () => {
       const g = roomClient.roomState?.game;
-      if (!g || g.type !== 'ciz-bil' || g.stage !== 'drawing') return;
+      if (!g || g.type !== 'ciz-bil') return;
+      if (g.stage === 'chooseWord') {
+        const pickPill = container.querySelector('#cb-pick-timer');
+        if (pickPill && g.turnDeadlineAt) {
+          const remPick = Math.max(0, Math.ceil((g.turnDeadlineAt - Date.now()) / 1000));
+          pickPill.textContent = `${remPick}s`;
+          pickPill.classList.toggle('urgent', remPick <= 3);
+        }
+        return;
+      }
+      if (g.stage !== 'drawing') return;
       const rem = Math.max(0, Math.ceil(((g.turnEndsAt || 0) - Date.now()) / 1000));
       const el = container.querySelector('#live-cb-timer');
       if (el) {
@@ -399,7 +409,10 @@ export function mountCizBil(container, onExit) {
         <div class="view-enter">
           ${renderGameHeader('ciz-bil', 'Çiz ve Bil', { showMenu: true })}
           <div class="board-panel panel-stack" style="text-align:center;">
-            <span class="player-count" style="margin:0 auto;">Tur ${(g.turnNum || 0) + 1} / ${(g.totalRounds || 2) * players.length}</span>
+            <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+              <span class="player-count">Tur ${(g.turnNum || 0) + 1} / ${(g.totalRounds || 2) * players.length}</span>
+              ${g.turnDeadlineAt ? `<span id="cb-pick-timer" class="turn-countdown-pill light">${Math.max(0, Math.ceil((g.turnDeadlineAt - Date.now()) / 1000))}s</span>` : ''}
+            </div>
             ${isDrawer ? `
               <h3 style="margin:0; font-family:var(--font-display); font-size:1.65rem;">Çizme Sırası Sende</h3>
               <p style="margin:0; color:var(--ink-secondary); font-weight:600;">Bir kelime seç:</p>
