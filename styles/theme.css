@@ -4406,3 +4406,87 @@ body.drawing-lock {
   0% { transform: scale(0.45); opacity: 0.95; }
   100% { transform: scale(1.35); opacity: 0; }
 }
+
+
+/* ==========================================================================
+   V20 Additions: Spotlight Dimming, Clear Top Action Titles & Slower Pacing
+   ========================================================================== */
+
+.pisti-flip-overlay.spotlight-fx {
+  background: radial-gradient(circle at 50% 48%, rgba(14, 42, 31, 0.78) 0%, rgba(5, 15, 11, 0.94) 82%);
+  backdrop-filter: blur(2.5px);
+  -webkit-backdrop-filter: blur(2.5px);
+  padding: 18px;
+  gap: 14px;
+  animation: spotlightFadeIn 0.35s ease both;
+}
+
+@keyframes spotlightFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.pisti-fx-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(1.1rem, 4.2vw, 1.4rem);
+  letter-spacing: 0.03em;
+  color: #FCE9B3;
+  background: rgba(10, 26, 20, 0.92);
+  border: 2px solid rgba(224, 182, 84, 0.72);
+  border-radius: 999px;
+  padding: 6px 20px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  animation: viewPop 0.32s var(--ease-bounce) both;
+}
+
+/* Slower, clearer pacing for every gesture */
+.ring-reach-open-hand {
+  animation-duration: 1.05s;
+}
+
+.ring-target-hand.formed {
+  animation-duration: 0.95s;
+}
+
+.ring-slapper-hand.impact {
+  animation-duration: 1.05s;
+}
+
+.hf-partner-hand,
+.hf-actor-hand {
+  transition-duration: 0.65s;
+}
+
+.kiss-back-hand {
+  animation-duration: 1.2s;
+}
+
+.kiss-back-hand.presented {
+  animation-duration: 1.8s;
+}
+
+.taunt-hand-anim.stage-aim {
+  animation-duration: 1.0s;
+}
+
+.taunt-hand-anim.stage-beckon .taunt-index-finger {
+  animation-duration: 0.9s;
+  animation-iteration-count: 3;
+}
+
+.muhur-hand-anim.hover {
+  animation-duration: 1.25s;
+}
+
+.muhur-hand-anim.stamped {
+  animation-duration: 0.95s;
+}
+
+.knock-fist-hand {
+  animation-duration: 1.35s;
+}
+
+.salute-hand-anim {
+  animation-duration: 1.4s;
+}

@@ -573,6 +573,9 @@ export function mountRoomLobby(container, onExit, onLaunchLiveGame, initialMode 
       slot.querySelectorAll('[data-hand-polish]').forEach(btn => {
         btn.onclick = () => syncHandPatch({ polish: btn.dataset.handPolish });
       });
+      slot.querySelectorAll('[data-hand-panim]').forEach(btn => {
+        btn.onclick = () => syncHandPatch({ pistiAnim: btn.dataset.handPanim });
+      });
     }
     bindHandCustomizer();
     bindProfileCustomizer();

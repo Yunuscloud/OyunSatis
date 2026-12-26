@@ -131,10 +131,7 @@ export function mountPisti(container, onExit) {
     if (ev.type === 'pisti' || ev.type === 'doublePisti') {
       const anim = ev.pistiAnim || 'pistiFlip';
 
-      // TEAM PİŞTİ #1: Slow 3-Beat Choreography!
-      // Beat 1 (0–950ms): Partner slowly reaches their open hand forward across the table
-      // Beat 2 (950–2150ms): Partner pinches thumb + index into the unmistakable "Mükemmel" (OK) ring and holds it toward you
-      // Beat 3 (2150–4150ms): Your hand rises with the Pişti cards and SLAPS them right onto their ring!
+      // TEAM PİŞTİ #1: Slow, deliberate 3-Beat OK-Ring Slap (~4.8s)
       if (anim === 'partnerRingSlap') {
         sound.playFlip();
         activeFx = { kind: 'partnerRingSlap', event: ev, stage: 'reach', fromMe };
@@ -145,7 +142,7 @@ export function mountPisti(container, onExit) {
           activeFx.stage = 'ring';
           sound.playPop();
           render();
-        }, 950);
+        }, 1100);
 
         const t2 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
@@ -153,20 +150,20 @@ export function mountPisti(container, onExit) {
           sound.playPalmSlap();
           burstConfetti();
           render();
-        }, 2150);
+        }, 2500);
 
         const t3 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 4150);
+        }, 4800);
 
         fxTimers.push(t1, t2, t3);
         return;
       }
 
-      // TEAM PİŞTİ #2: Slow Partner High-Five Clap across the felt!
+      // TEAM PİŞTİ #2: Slow Partner High-Five Clap (~4.4s)
       if (anim === 'partnerHighFive') {
         sound.playFlip();
         activeFx = { kind: 'partnerHighFive', event: ev, stage: 'reach', fromMe };
@@ -178,20 +175,20 @@ export function mountPisti(container, onExit) {
           sound.playPalmSlap();
           burstConfetti();
           render();
-        }, 950);
+        }, 1250);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 3200);
+        }, 4400);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // EL ÖPTÜRME (Ağalık Hareketi): Slowly extend regal back-of-hand toward opponent -> glint -> sweep!
+      // EL ÖPTÜRME (Ağalık Hareketi — ~4.5s)
       if (anim === 'elOpturme') {
         sound.playFlip();
         activeFx = { kind: 'elOpturme', event: ev, stage: 'extend', fromMe };
@@ -203,20 +200,20 @@ export function mountPisti(container, onExit) {
           sound.playPistiFlipReveal();
           burstConfetti();
           render();
-        }, 900);
+        }, 1300);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 3600);
+        }, 4500);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // GEL GEL (Kışkırtıcı Parmak): Raise hand -> Slowly curl index finger twice ("Sıradaki gelsin")!
+      // GEL GEL (Kışkırtıcı Parmak — ~4.5s)
       if (anim === 'gelGel' || anim === 'provocativeChallenge') {
         sound.playFlip();
         activeFx = { kind: 'gelGel', event: ev, stage: 'raise', fromMe };
@@ -228,20 +225,20 @@ export function mountPisti(container, onExit) {
           sound.playTableDoubleKnock();
           burstConfetti();
           render();
-        }, 780);
+        }, 1100);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 3600);
+        }, 4500);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // MÜHÜR BASMA (Alnına Yapıştır): Slow hover high above -> Heavy booming STAMP onto the felt!
+      // MÜHÜR BASMA (Alnına Yapıştır — ~4.6s)
       if (anim === 'muhurBasma') {
         sound.playFlip();
         activeFx = { kind: 'muhurBasma', event: ev, stage: 'hover', fromMe };
@@ -253,20 +250,20 @@ export function mountPisti(container, onExit) {
           sound.playHeavySlam();
           burstConfetti();
           render();
-        }, 950);
+        }, 1400);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 3700);
+        }, 4600);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // 2-PLAYER PİŞTİ #2: Double-knock the wooden cafe table ("Tık-Tık!") next to the flipped cards!
+      // 2-PLAYER PİŞTİ: Masaya Tık-Tık (~4.3s)
       if (anim === 'tableKnockSweep') {
         sound.playHeavySlam();
         activeFx = { kind: 'tableKnockSweep', event: ev, stage: 'knock', fromMe };
@@ -276,20 +273,20 @@ export function mountPisti(container, onExit) {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           sound.playTableDoubleKnock();
           burstConfetti();
-        }, 360);
+        }, 700);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 2350);
+        }, 4300);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // 2-PLAYER PİŞTİ #3: Crisp 2-finger cafe salute flick across the flipped Pişti pair!
+      // 2-PLAYER PİŞTİ: İki Parmak Selam (~4.3s)
       if (anim === 'twoFingerSalute') {
         sound.playHeavySlam();
         activeFx = { kind: 'twoFingerSalute', event: ev, stage: 'salute', fromMe };
@@ -299,20 +296,20 @@ export function mountPisti(container, onExit) {
           if (!activeFx || activeFx.event.at !== ev.at) return;
           sound.playPistiFlipReveal();
           burstConfetti();
-        }, 420);
+        }, 750);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 2350);
+        }, 4300);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // DEFAULT PİŞTİ #1: Face-Down Slam -> 3D Flip Reveal
+      // DEFAULT PİŞTİ: Ters Vur & 3D Çevir (~4.3s)
       sound.playHeavySlam();
       activeFx = { kind: 'pistiFlip', event: ev, stage: 'facedown', fromMe };
       render();
@@ -323,14 +320,14 @@ export function mountPisti(container, onExit) {
         sound.playPistiFlipReveal();
         burstConfetti();
         render();
-      }, 640);
+      }, 1250);
 
       const t2 = setTimeout(() => {
         if (activeFx && activeFx.event.at === ev.at) {
           activeFx = null;
           render();
         }
-      }, 2250);
+      }, 4300);
 
       fxTimers.push(t1, t2);
       return;
@@ -481,16 +478,20 @@ export function mountPisti(container, onExit) {
     const isDouble = ev.type === 'doublePisti';
     const badgeLabel = isDouble ? 'JOKER İLE PİŞTİ · +20' : 'PİŞTİ · +10';
 
-    // TEAM ANIMATION #1: 3-Beat Slow Choreography:
-    // 1. Partner reaches open hand forward ('reach')
-    // 2. Partner pinches thumb + index into crisp "Mükemmel / OK" ring ('ring')
-    // 3. Your hand aims and SLAPS the Pişti cards straight onto the ring ('slap')
+    // TEAM ANIMATION #1: 3-Beat Slow Choreography with clear top title
     if (activeFx.kind === 'partnerRingSlap') {
       const stage = activeFx.stage;
       const isSlapped = stage === 'slap';
       const showRing = stage === 'ring' || isSlapped;
+      const pName = escapeHtml(ev.partnerName || 'Eşin');
+      const topTitle = stage === 'reach'
+        ? `${pName} elini uzatıyor`
+        : stage === 'ring'
+          ? `${pName} halka uzattı`
+          : 'Hedefe oturdu';
       return `
-        <div class="pisti-flip-overlay team-pisti-stage">
+        <div class="pisti-flip-overlay spotlight-fx team-pisti-stage">
+          <div class="pisti-fx-title">${topTitle}</div>
           <div class="ring-slap-arena stage-${stage}">
             ${!showRing
               ? renderActionHandSvg(partnerHand, 'ring-reach-open-hand')
@@ -508,12 +509,12 @@ export function mountPisti(container, onExit) {
       `;
     }
 
-    // TEAM ANIMATION #2: Partner High-Five across the table!
+    // TEAM ANIMATION #2: Partner High-Five across the table
     if (activeFx.kind === 'partnerHighFive') {
       const isClapped = activeFx.stage === 'clap';
       return `
-        <div class="pisti-flip-overlay team-pisti-stage">
-          <div class="team-partner-tag">${escapeHtml(ev.by || '')} &amp; ${escapeHtml(ev.partnerName || 'Eşin')}</div>
+        <div class="pisti-flip-overlay spotlight-fx team-pisti-stage">
+          <div class="pisti-fx-title">${isClapped ? 'Eşler çaktı' : `${escapeHtml(ev.by || '')} &amp; ${escapeHtml(ev.partnerName || 'Eşin')}`}</div>
           <div class="highfive-arena ${isClapped ? 'clapped' : ''}">
             ${renderActionHandSvg(partnerHand, 'hf-partner-hand')}
             ${isClapped ? `<div class="slam-shockwave"></div>` : ''}
@@ -532,7 +533,8 @@ export function mountPisti(container, onExit) {
     if (activeFx.kind === 'elOpturme') {
       const isPresented = activeFx.stage === 'present';
       return `
-        <div class="pisti-flip-overlay team-pisti-stage">
+        <div class="pisti-flip-overlay spotlight-fx team-pisti-stage">
+          <div class="pisti-fx-title">${isPresented ? 'Elini uzattı' : `${escapeHtml(ev.by || '')} elini uzatıyor`}</div>
           <div class="kiss-arena stage-${activeFx.stage}">
             <div class="pisti-flip-pair">
               ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard, 'mini-fx-card') : ''}
@@ -549,7 +551,8 @@ export function mountPisti(container, onExit) {
     if (activeFx.kind === 'gelGel') {
       const isBeckon = activeFx.stage === 'beckon';
       return `
-        <div class="pisti-flip-overlay team-pisti-stage">
+        <div class="pisti-flip-overlay spotlight-fx team-pisti-stage">
+          <div class="pisti-fx-title">${isBeckon ? 'Sıradaki gelsin' : `${escapeHtml(ev.by || '')} seni çağırıyor`}</div>
           <div class="taunt-arena stage-${activeFx.stage}">
             <div class="pisti-flip-pair">
               ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard) : ''}
@@ -562,11 +565,12 @@ export function mountPisti(container, onExit) {
       `;
     }
 
-    // MÜHÜR BASMA: Slow hover -> Heavy downward STAMP sealing the Pişti card onto the table!
+    // MÜHÜR BASMA: Slow hover -> Heavy downward STAMP sealing the Pişti card onto the table
     if (activeFx.kind === 'muhurBasma') {
       const isStamped = activeFx.stage === 'stamp';
       return `
-        <div class="pisti-flip-overlay team-pisti-stage">
+        <div class="pisti-flip-overlay spotlight-fx team-pisti-stage">
+          <div class="pisti-fx-title">${isStamped ? 'Mühür basıldı' : 'Mühür geliyor...'}</div>
           <div class="muhur-arena ${isStamped ? 'stamped' : ''}">
             ${isStamped ? `<div class="muhur-seal-ring"></div><div class="slam-shockwave"></div>` : ''}
             <div class="muhur-card-wrap ${isStamped ? 'stamped' : ''}">
@@ -580,10 +584,11 @@ export function mountPisti(container, onExit) {
       `;
     }
 
-    // 2-PLAYER ANIMATION #2: Cafe Table Double-Knock ("Tık-Tık!") next to flipped Pişti cards!
+    // 2-PLAYER ANIMATION: Cafe Table Double-Knock ("Tık-Tık!")
     if (activeFx.kind === 'tableKnockSweep') {
       return `
-        <div class="pisti-flip-overlay">
+        <div class="pisti-flip-overlay spotlight-fx team-pisti-stage">
+          <div class="pisti-fx-title">Masaya vurdu</div>
           <div class="knock-arena">
             <div class="pisti-flip-pair">
               ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard) : ''}
@@ -599,10 +604,11 @@ export function mountPisti(container, onExit) {
       `;
     }
 
-    // 2-PLAYER ANIMATION #3: Crisp 2-Finger Cafe Salute Flick!
+    // 2-PLAYER ANIMATION: Crisp 2-Finger Cafe Salute Flick
     if (activeFx.kind === 'twoFingerSalute') {
       return `
-        <div class="pisti-flip-overlay">
+        <div class="pisti-flip-overlay spotlight-fx team-pisti-stage">
+          <div class="pisti-fx-title">Afiyet olsun</div>
           <div class="salute-arena">
             <div class="pisti-flip-pair">
               ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard) : ''}
@@ -615,11 +621,12 @@ export function mountPisti(container, onExit) {
       `;
     }
 
-    // 2-PLAYER ANIMATION #1: Face-Down Slam -> 3D Flip Pişti Reveal
+    // 2-PLAYER ANIMATION: Face-Down Slam -> 3D Flip Pişti Reveal
     if (activeFx.kind === 'pistiFlip') {
       const isFlipped = activeFx.stage === 'flipped';
       return `
-        <div class="pisti-flip-overlay">
+        <div class="pisti-flip-overlay spotlight-fx team-pisti-stage">
+          <div class="pisti-fx-title">${isFlipped ? 'Kart açıldı' : 'Kapalı vurdu...'}</div>
           ${!isFlipped ? `<div class="slam-shockwave"></div>` : ''}
           <div class="pisti-flip-pair">
             ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard) : ''}

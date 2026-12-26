@@ -258,9 +258,12 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
     if (isSingleOnTable && played.rank === topCard.rank) {
       const seq = game.pistiAnimSeq || 0;
       game.pistiAnimSeq = seq + 1;
+      const pref = activePlayer.handConfig?.pistiAnim || 'auto';
+      const TEAM_ONLY = new Set(['partnerRingSlap', 'partnerHighFive']);
+
       if (game.isTeamMode) {
         const teamAnims = ['partnerRingSlap', 'elOpturme', 'partnerHighFive', 'muhurBasma', 'gelGel'];
-        pistiAnim = teamAnims[seq % teamAnims.length];
+        pistiAnim = pref !== 'auto' ? pref : teamAnims[seq % teamAnims.length];
         const partner = game.seated.find(p => p.teamIdx === sideIdx && p.id !== activePlayer.id);
         if (partner) {
           partnerMeta = {
@@ -271,7 +274,7 @@ export function playPistiCard(game, playerId, cardId, asBluff = false, playStyle
         }
       } else {
         const soloAnims = ['elOpturme', 'muhurBasma', 'gelGel', 'pistiFlip', 'tableKnockSweep', 'twoFingerSalute'];
-        pistiAnim = soloAnims[seq % soloAnims.length];
+        pistiAnim = (pref !== 'auto' && !TEAM_ONLY.has(pref)) ? pref : soloAnims[seq % soloAnims.length];
       }
 
       if (played.rank === 'J') {

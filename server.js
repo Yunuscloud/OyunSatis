@@ -77,6 +77,7 @@ function sanitizeHandConfig(raw) {
     accessory: String(obj.accessory || 'none').slice(0, 12),
     polish: gender === 'f' ? String(obj.polish || 'none').slice(0, 12) : 'none',
     nailLength: gender === 'f' && obj.nailLength === 'uzun' ? 'uzun' : 'kisa',
+    pistiAnim: String(obj.pistiAnim || 'auto').slice(0, 20),
   };
 }
 
@@ -673,7 +674,7 @@ const server = http.createServer(async (req, res) => {
           const result = playPistiCard(room.game, playerId, body.cardId, Boolean(body.asBluff), body.playStyle || 'hirsli');
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordPistiVictory(room);
-          const extra = room.game.lastEvent?.type === 'pisti' || room.game.lastEvent?.type === 'doublePisti' ? 4300 : 0;
+          const extra = room.game.lastEvent?.type === 'pisti' || room.game.lastEvent?.type === 'doublePisti' ? 5000 : 0;
           scheduleTurnTimeout(room, extra);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });

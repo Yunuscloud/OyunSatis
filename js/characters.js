@@ -38,6 +38,17 @@ export const NAIL_POLISHES = [
   { id: 'zumrut', label: 'Zümrüt', hex: '#1F6B54' },
 ];
 
+export const PISTI_ANIM_CHOICES = [
+  { id: 'auto', label: 'Rastgele' },
+  { id: 'partnerRingSlap', label: 'Halka Vur' },
+  { id: 'elOpturme', label: 'El Öptürme' },
+  { id: 'muhurBasma', label: 'Mühür Basma' },
+  { id: 'gelGel', label: 'Gel Gel' },
+  { id: 'partnerHighFive', label: 'Beşlik' },
+  { id: 'tableKnockSweep', label: 'Tık-Tık' },
+  { id: 'twoFingerSalute', label: 'Selam' },
+];
+
 let svgUidCounter = 0;
 function nextUid(prefix) {
   svgUidCounter += 1;
@@ -52,7 +63,8 @@ export function normalizeHandConfig(raw) {
   const accessory = ACCESSORIES.some(a => a.id === obj.accessory) ? obj.accessory : 'none';
   const polish = gender === 'f' && NAIL_POLISHES.some(p => p.id === obj.polish) ? obj.polish : 'none';
   const nailLength = gender === 'f' && obj.nailLength === 'uzun' ? 'uzun' : 'kisa';
-  return { gender, skin, sleeve, accessory, polish, nailLength };
+  const pistiAnim = PISTI_ANIM_CHOICES.some(a => a.id === obj.pistiAnim) ? obj.pistiAnim : 'auto';
+  return { gender, skin, sleeve, accessory, polish, nailLength, pistiAnim };
 }
 
 export function getSavedHandConfig() {
@@ -533,6 +545,19 @@ export function renderHandCustomizerHtml(rawCfg) {
             </div>
           </div>
         ` : ''}
+
+        <div>
+          <span class="field-label" style="margin-bottom:5px;">Pişti Hareketi</span>
+          <div class="swatch-strip">
+            ${PISTI_ANIM_CHOICES.map(a => `
+              <button
+                type="button"
+                class="polish-none-btn ${cfg.pistiAnim === a.id ? 'active' : ''}"
+                data-hand-panim="${a.id}"
+              >${a.label}</button>
+            `).join('')}
+          </div>
+        </div>
       </div>
     </div>
   `;
