@@ -1,13 +1,13 @@
-// MasaOyun — Canlı El Özelleştirici (Erkek/Kadın, Ten Rengi, Kıyafet, Aksesuar, Tırnak & Oje)
+// MasaOyun — Canlı El Özelleştirici & Anatomik İnsan Eli Çizimleri
 
 const HAND_CFG_KEY = 'masaoyun_hand_cfg_v3';
 
 export const SKIN_TONES = [
-  { id: 'acik', label: 'Açık', skin: '#F3CCB0', shadow: '#D3A382', nail: '#F8DEC9' },
-  { id: 'bugday', label: 'Buğday', skin: '#DFAA82', shadow: '#BC845B', nail: '#EBC2A2' },
-  { id: 'bronz', label: 'Bronz', skin: '#C18960', shadow: '#9B653F', nail: '#D4A582' },
-  { id: 'esmer', label: 'Esmer', skin: '#986340', shadow: '#744628', nail: '#B38262' },
-  { id: 'koyu', label: 'Koyu', skin: '#5C3824', shadow: '#3D2213', nail: '#7C5742' },
+  { id: 'acik', label: 'Açık', light: '#FCE0CC', skin: '#F1C5A5', shadow: '#C8926E', deep: '#9E6A49', nail: '#FAE2D0' },
+  { id: 'bugday', label: 'Buğday', light: '#EDC09B', skin: '#DC9F74', shadow: '#B0754B', deep: '#875432', nail: '#EAC1A3' },
+  { id: 'bronz', label: 'Bronz', light: '#D49E76', skin: '#BC8158', shadow: '#8F5A35', deep: '#6B3F21', nail: '#CFA180' },
+  { id: 'esmer', label: 'Esmer', light: '#B07B57', skin: '#935D3B', shadow: '#6B3E22', deep: '#4C2A14', nail: '#AE7D5E' },
+  { id: 'koyu', label: 'Koyu', light: '#7A4F36', skin: '#5B3723', shadow: '#3A2012', deep: '#241208', nail: '#7A5641' },
 ];
 
 export const SLEEVE_COLORS = [
@@ -37,6 +37,12 @@ export const NAIL_POLISHES = [
   { id: 'nude', label: 'Nude', hex: '#CCA08A' },
   { id: 'zumrut', label: 'Zümrüt', hex: '#1F6B54' },
 ];
+
+let svgUidCounter = 0;
+function nextUid(prefix) {
+  svgUidCounter += 1;
+  return `${prefix}_${svgUidCounter}`;
+}
 
 export function normalizeHandConfig(raw) {
   const obj = (raw && typeof raw === 'object') ? raw : {};
@@ -74,8 +80,10 @@ function resolveVisuals(rawCfg) {
   const isLongNail = isFemale && cfg.nailLength === 'uzun';
   return {
     isFemale,
+    skinLight: tone.light,
     skin: tone.skin,
     skinShadow: tone.shadow,
+    skinDeep: tone.deep,
     nail: hasPolish ? pol.hex : tone.nail,
     hasPolish,
     isLongNail,
@@ -84,230 +92,273 @@ function resolveVisuals(rawCfg) {
   };
 }
 
-function renderWristAccessoryHolding(acc) {
+function skinDefs(uid, v) {
+  return `
+    <defs>
+      <linearGradient id="${uid}_g" x1="15%" y1="10%" x2="88%" y2="92%">
+        <stop offset="0%" stop-color="${v.skinLight}"/>
+        <stop offset="55%" stop-color="${v.skin}"/>
+        <stop offset="100%" stop-color="${v.skinShadow}"/>
+      </linearGradient>
+      <linearGradient id="${uid}_s" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="${v.skin}"/>
+        <stop offset="100%" stop-color="${v.skinDeep}"/>
+      </linearGradient>
+    </defs>
+  `;
+}
+
+function renderWristAccessory(acc, x, y, w, rot = 0) {
+  const cx = x + w / 2;
+  const cy = y + 5;
+  const tf = rot ? ` transform="rotate(${rot} ${cx} ${cy})"` : '';
   if (acc === 'watch') {
     return `
-      <rect x="27" y="88" width="70" height="10" rx="3.5" transform="rotate(6 62 93)" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.4"/>
-      <circle cx="60" cy="93" r="10.5" fill="#1C2229" stroke="#D2DAE2" stroke-width="2.2"/>
-      <line x1="60" y1="93" x2="60" y2="87" stroke="#F7F3EA" stroke-width="1.5" stroke-linecap="round"/>
-      <line x1="60" y1="93" x2="65" y2="95" stroke="#D9B77A" stroke-width="1.4" stroke-linecap="round"/>
+      <g${tf}>
+        <rect x="${x}" y="${y}" width="${w}" height="10" rx="3.5" fill="#9AA4AE" stroke="#464F59" stroke-width="1.3"/>
+        <circle cx="${cx}" cy="${cy}" r="10.5" fill="#181F26" stroke="#DCE3EA" stroke-width="2.1"/>
+        <line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy - 6}" stroke="#FAF6ED" stroke-width="1.5" stroke-linecap="round"/>
+        <line x1="${cx}" y1="${cy}" x2="${cx + 5}" y2="${cy + 2}" stroke="#D9B77A" stroke-width="1.4" stroke-linecap="round"/>
+      </g>
     `;
   }
   if (acc === 'leather') {
     return `
-      <rect x="28" y="89" width="68" height="9" rx="4" transform="rotate(6 62 93)" fill="#4D2F1C" stroke="#2D1A0E" stroke-width="1.5"/>
-      <rect x="56" y="88.5" width="9" height="10" rx="2" transform="rotate(6 60 93)" fill="#C9A255" stroke="#6E521C" stroke-width="1.2"/>
+      <g${tf}>
+        <rect x="${x}" y="${y + 0.5}" width="${w}" height="9" rx="4" fill="#4D2F1C" stroke="#29170C" stroke-width="1.4"/>
+        <rect x="${cx - 4.5}" y="${y}" width="9" height="10" rx="2" fill="#C9A255" stroke="#6E521C" stroke-width="1.1"/>
+      </g>
     `;
   }
   if (acc === 'bracelet') {
     return `
-      <rect x="29" y="90" width="66" height="6.5" rx="3.2" transform="rotate(6 62 93)" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.4"/>
-      <circle cx="62" cy="93.5" r="3.4" fill="#F4DC9C" stroke="#8C6B27" stroke-width="1"/>
+      <g${tf}>
+        <rect x="${x}" y="${y + 2}" width="${w}" height="6" rx="3" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.3"/>
+        <circle cx="${cx}" cy="${y + 5}" r="3.2" fill="#F5E1A6" stroke="#8C6B27" stroke-width="1"/>
+      </g>
     `;
   }
   return '';
 }
 
-function renderActionAccessory(v, fw) {
-  if (v.accessory === 'watch') {
-    return `
-      <rect x="46" y="123" width="62" height="11" rx="3.5" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.5"/>
-      <circle cx="77" cy="128.5" r="11.5" fill="#1A2027" stroke="#DCE3EA" stroke-width="2.3"/>
-      <line x1="77" y1="128.5" x2="77" y2="121.5" stroke="#FAF6ED" stroke-width="1.6" stroke-linecap="round"/>
-      <line x1="77" y1="128.5" x2="83" y2="130.5" stroke="#D9B77A" stroke-width="1.5" stroke-linecap="round"/>
-      <circle cx="77" cy="128.5" r="1.5" fill="#E0B654"/>
-    `;
-  }
-  if (v.accessory === 'leather') {
-    return `
-      <rect x="47" y="124" width="60" height="9.5" rx="4" fill="#4D2F1C" stroke="#2B190D" stroke-width="1.5"/>
-      <line x1="53" y1="128.8" x2="101" y2="128.8" stroke="#6F472D" stroke-width="1.4" stroke-dasharray="4 3"/>
-      <rect x="72" y="123.5" width="10" height="10.5" rx="2" fill="#C9A255" stroke="#6E521C" stroke-width="1.2"/>
-    `;
-  }
-  if (v.accessory === 'bracelet') {
-    return `
-      <rect x="47" y="126" width="60" height="7" rx="3.5" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.4"/>
-      <circle cx="77" cy="129.5" r="3.6" fill="#F5DF9F" stroke="#8C6B27" stroke-width="1.1"/>
-    `;
-  }
-  if (v.accessory === 'ring') {
-    const rx = 85.2;
-    return `
-      <rect x="${rx}" y="53" width="${fw + 1.6}" height="5.8" rx="2.6" fill="#D8B35D" stroke="#876620" stroke-width="1.2"/>
-      ${v.isFemale ? `<circle cx="${rx + (fw + 1.6) / 2}" cy="55.8" r="2.7" fill="#FAF6ED" stroke="#876620" stroke-width="0.9"/>` : ''}
-    `;
-  }
-  return '';
-}
-
-// Left cradling hand behind & thumb-over your fanned cards
+// Left cradling hand behind & thumb-over your fanned cards (organic Bezier anatomy)
 export function renderHoldingHandSvg(rawCfg, layer = 'back') {
   const v = resolveVisuals(rawCfg);
+  const uid = nextUid('hold');
 
   if (layer === 'thumb') {
-    const thumbRx = v.isLongNail ? 11.5 : 9;
+    const thumbRx = v.isLongNail ? 11.5 : 8.8;
     return `
       <svg class="fp-thumb-overlay" viewBox="0 0 120 80" fill="none" aria-hidden="true">
-        <path d="M8 78 C16 54 34 38 62 34 C78 32 94 37 97 46 C100 55 88 64 70 67 C50 70 36 74 28 80 Z"
-          fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2.2"/>
-        <ellipse cx="84" cy="46" rx="${thumbRx}" ry="5.5" transform="rotate(8 84 46)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="1"/>
-        ${v.hasPolish ? `<ellipse cx="85" cy="44.5" rx="4.8" ry="1.8" transform="rotate(8 85 44.5)" fill="#FFFFFF" opacity="0.34"/>` : ''}
+        ${skinDefs(uid, v)}
+        <path d="M6 79 C15 55 34 38 64 34 C81 32 97 38 98 47 C99 56 86 64 68 67 C48 70 35 74 26 80 Z"
+          fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+        <path d="M40 50 Q48 45 55 49" stroke="${v.skinShadow}" stroke-width="1.4" stroke-linecap="round" opacity="0.65"/>
+        <ellipse cx="84" cy="46" rx="${thumbRx}" ry="5.2" transform="rotate(8 84 46)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="1"/>
+        ${v.hasPolish ? `<ellipse cx="85" cy="44.3" rx="4.6" ry="1.6" transform="rotate(8 85 44.3)" fill="#FFFFFF" opacity="0.38"/>` : ''}
       </svg>
     `;
   }
 
-  const nailH = v.isLongNail ? 16 : 12;
-  const nailOffset = v.isLongNail ? -4 : 0;
-
   return `
     <svg class="fp-holding-palm" viewBox="0 0 220 120" fill="none" aria-hidden="true">
-      <path d="M22 120 L38 78 L98 84 L92 120 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
+      ${skinDefs(uid, v)}
+      <path d="M22 120 L38 78 L98 84 L92 120 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
       <path d="M16 120 L24 98 L98 104 L95 120 Z" fill="${v.sleeve}"/>
-      <rect x="64" y="18" width="22" height="66" rx="11" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="92" y="10" width="23" height="74" rx="11.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="121" y="16" width="22" height="68" rx="11" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="148" y="28" width="20" height="58" rx="10" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="69" y="${21 + nailOffset}" width="12" height="${nailH}" rx="5.5" fill="${v.nail}"/>
-      <rect x="97.5" y="${13 + nailOffset}" width="12" height="${nailH + 1}" rx="5.5" fill="${v.nail}"/>
-      <rect x="126" y="${19 + nailOffset}" width="12" height="${nailH}" rx="5.5" fill="${v.nail}"/>
-      <rect x="152.5" y="${31 + nailOffset}" width="11" height="${nailH - 1}" rx="5" fill="${v.nail}"/>
-      ${v.accessory === 'ring' ? `<rect x="120.2" y="47" width="23.6" height="5.5" rx="2.5" fill="#D8B35D" stroke="#876620" stroke-width="1.2"/>` : ''}
-      <path d="M40 78 C46 56 156 54 166 78 C170 92 142 104 94 102 C60 100 38 92 40 78 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      ${renderWristAccessoryHolding(v.accessory)}
+      <path d="M66 78 C64 56 66 28 73 20 C78 15 84 18 85 26 C87 40 86 60 85 78 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.5"/>
+      <path d="M93 78 C92 52 94 20 101 12 C107 7 113 11 114 20 C115 38 114 58 112 78 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.5"/>
+      <path d="M121 78 C120 54 123 25 130 18 C135 13 141 17 142 25 C142 41 140 60 138 78 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.5"/>
+      <path d="M146 80 C147 60 150 37 156 30 C161 25 166 29 166 37 C166 51 163 66 160 80 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.5"/>
+      <ellipse cx="75.5" cy="24" rx="5.2" ry="${v.isLongNail ? 8 : 5.5}" fill="${v.nail}"/>
+      <ellipse cx="103.5" cy="16" rx="5.4" ry="${v.isLongNail ? 8.5 : 6}" fill="${v.nail}"/>
+      <ellipse cx="132" cy="22" rx="5.2" ry="${v.isLongNail ? 8 : 5.5}" fill="${v.nail}"/>
+      <ellipse cx="157.5" cy="34" rx="4.6" ry="${v.isLongNail ? 7 : 5}" fill="${v.nail}"/>
+      ${v.accessory === 'ring' ? `<rect x="122" y="48" width="19" height="4.8" rx="2.2" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
+      <path d="M40 78 C46 56 156 54 166 78 C170 92 142 104 94 102 C60 100 38 92 40 78 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      ${renderWristAccessory(v.accessory, 28, 89, 68, 6)}
     </svg>
   `;
 }
 
-// Active playing right hand (live preview + slam + Joker under-sweep)
+// Anatomically realistic open human hand (Live Customizer preview, Slap, High-Five, Reach)
 export function renderActionHandSvg(rawCfg, extraClass = '') {
   const v = resolveVisuals(rawCfg);
-  const fw = v.isFemale ? 15.5 : 19;
-  const nailH = v.isLongNail ? 18.5 : (v.isFemale ? 13.5 : 10);
-  const nailLift = v.isLongNail ? -5 : 0;
+  const uid = nextUid('act');
+  const slim = v.isFemale ? 0.92 : 1;
+  const nailRy = v.isLongNail ? 8.5 : (v.isFemale ? 6 : 4.8);
 
   return `
-    <svg class="fp-action-hand ${extraClass}" viewBox="0 0 140 160" fill="none" aria-hidden="true">
-      <path d="M44 160 L50 118 L104 118 L112 160 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <path d="M40 160 L45 138 L109 138 L114 160 Z" fill="${v.sleeve}"/>
-      <path d="M46 102 C30 92 22 76 26 64 C30 56 40 58 46 68 L54 84 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <ellipse cx="32" cy="${66 + nailLift * 0.4}" rx="5" ry="${v.isLongNail ? 9 : 7}" transform="rotate(-18 32 66)" fill="${v.nail}"/>
-      <rect x="46" y="24" width="${fw}" height="64" rx="${fw / 2}" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="66" y="14" width="${fw}" height="74" rx="${fw / 2}" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="86" y="20" width="${fw}" height="68" rx="${fw / 2}" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="104" y="36" width="${fw - 2}" height="54" rx="${(fw - 2) / 2}" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="${46 + fw * 0.22}" y="${27 + nailLift}" width="${fw * 0.56}" height="${nailH}" rx="${v.isLongNail ? 5.5 : 4.5}" fill="${v.nail}"/>
-      <rect x="${66 + fw * 0.22}" y="${17 + nailLift}" width="${fw * 0.56}" height="${nailH + 1}" rx="${v.isLongNail ? 5.5 : 4.5}" fill="${v.nail}"/>
-      <rect x="${86 + fw * 0.22}" y="${23 + nailLift}" width="${fw * 0.56}" height="${nailH}" rx="${v.isLongNail ? 5.5 : 4.5}" fill="${v.nail}"/>
-      <rect x="${104 + (fw - 2) * 0.22}" y="${39 + nailLift}" width="${(fw - 2) * 0.56}" height="${nailH - 2}" rx="${v.isLongNail ? 5 : 4}" fill="${v.nail}"/>
-      ${v.hasPolish ? `
-        <rect x="${46 + fw * 0.34}" y="${29 + nailLift}" width="2.4" height="${v.isLongNail ? 9 : 6}" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
-        <rect x="${66 + fw * 0.34}" y="${19 + nailLift}" width="2.4" height="${v.isLongNail ? 9.5 : 6.5}" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
-        <rect x="${86 + fw * 0.34}" y="${25 + nailLift}" width="2.4" height="${v.isLongNail ? 9 : 6}" rx="1.2" fill="#FFFFFF" opacity="0.36"/>
-      ` : ''}
-      <path d="M44 74 C44 64 114 64 118 78 L112 114 C108 124 94 126 76 126 C58 126 46 118 44 104 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <path d="M54 78 Q62 74 70 78 M74 76 Q82 72 90 76 M94 78 Q101 75 108 79" stroke="${v.skinShadow}" stroke-width="1.8" stroke-linecap="round" opacity="0.55"/>
-      ${renderActionAccessory(v, fw)}
+    <svg class="fp-action-hand ${extraClass}" viewBox="0 0 160 185" fill="none" aria-hidden="true">
+      ${skinDefs(uid, v)}
+      <!-- Forearm & Wrist -->
+      <path d="M56 185 C58 164 60 144 60 132 L110 132 C111 146 114 166 118 185 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <!-- Sleeve cuff -->
+      <path d="M51 185 L55 156 C70 153 98 153 115 156 L120 185 Z" fill="${v.sleeve}"/>
+      <path d="M55 156 C70 153 98 153 115 156" stroke="rgba(255,255,255,0.2)" stroke-width="1.4"/>
+
+      <!-- Organic Human Hand Silhouette (Tapered Thumb + 4 Natural Curved Fingers + Palm) -->
+      <g transform="translate(${v.isFemale ? 6 : 0}, 0) scale(${slim}, 1)">
+        <!-- Natural Thumb -->
+        <path d="M58 122 C44 114 31 101 25 87 C22 79 25 71 32 70 C39 69 44 75 49 84 C53 91 57 96 61 98 Z"
+          fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6" stroke-linejoin="round"/>
+        <!-- Index Finger -->
+        <path d="M56 96 C54 74 52 44 55 29 C57 21 63 18 68 21 C73 24 73 34 73 48 C73 64 73 78 73 90 Z"
+          fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+        <!-- Middle Finger -->
+        <path d="M74 90 C74 66 75 31 78 16 C80 9 87 8 92 12 C96 16 95 28 94 46 C93 64 92 78 91 90 Z"
+          fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+        <!-- Ring Finger -->
+        <path d="M92 91 C94 68 97 38 101 24 C103 17 110 17 114 22 C117 27 115 41 112 58 C110 72 108 82 107 94 Z"
+          fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+        <!-- Pinky Finger -->
+        <path d="M108 98 C112 80 118 58 123 47 C126 41 132 42 135 47 C137 52 134 65 129 80 C125 91 122 100 119 108 Z"
+          fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+
+        <!-- Palm & Back of Hand -->
+        <path d="M56 92 C64 84 106 84 119 98 C124 108 120 126 111 134 C99 142 74 142 62 134 C54 126 52 108 56 92 Z"
+          fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+
+        <!-- Subtle Anatomical Knuckle & Tendon Shading -->
+        <path d="M62 93 Q68 89 74 92 M79 90 Q86 86 92 90 M97 93 Q103 90 109 94 M112 100 Q117 98 121 102"
+          stroke="${v.skinShadow}" stroke-width="1.4" stroke-linecap="round" opacity="0.6"/>
+        <path d="M67 104 Q72 118 75 128 M84 102 Q86 116 86 128 M100 104 Q99 116 96 127"
+          stroke="${v.skinShadow}" stroke-width="1.2" stroke-linecap="round" opacity="0.32"/>
+
+        <!-- Finger Joint Creases -->
+        <path d="M58 56 Q63 54 69 56 M79 48 Q85 46 91 48 M100 54 Q106 52 111 55 M119 72 Q124 71 128 74"
+          stroke="${v.skinShadow}" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>
+
+        <!-- Natural Shaped Nails (Short or Sculpted Almond Long) -->
+        <ellipse cx="31" cy="77" rx="4.4" ry="${nailRy * 0.85}" transform="rotate(-24 31 77)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+        <ellipse cx="63" cy="${v.isLongNail ? 23 : 27}" rx="5" ry="${nailRy}" transform="rotate(-4 63 26)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+        <ellipse cx="85" cy="${v.isLongNail ? 15 : 19}" rx="5.3" ry="${nailRy * 1.05}" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+        <ellipse cx="107" cy="${v.isLongNail ? 24 : 28}" rx="4.9" ry="${nailRy}" transform="rotate(6 107 27)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+        <ellipse cx="128" cy="${v.isLongNail ? 47 : 50}" rx="4.1" ry="${nailRy * 0.82}" transform="rotate(14 128 49)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+
+        ${v.hasPolish ? `
+          <ellipse cx="61.8" cy="${v.isLongNail ? 21 : 25.5}" rx="1.4" ry="3.2" fill="#FFFFFF" opacity="0.42"/>
+          <ellipse cx="83.6" cy="${v.isLongNail ? 13 : 17.5}" rx="1.5" ry="3.5" fill="#FFFFFF" opacity="0.42"/>
+          <ellipse cx="105.8" cy="${v.isLongNail ? 22 : 26.5}" rx="1.4" ry="3.2" fill="#FFFFFF" opacity="0.42"/>
+        ` : ''}
+
+        <!-- Ring on Ring Finger -->
+        ${v.accessory === 'ring' ? `
+          <rect x="94.5" y="68" width="16.5" height="5" rx="2.3" transform="rotate(8 102 70)" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>
+          ${v.isFemale ? `<circle cx="102.5" cy="70.2" r="2.6" fill="#FAF6ED" stroke="#876620" stroke-width="0.9"/>` : ''}
+        ` : ''}
+      </g>
+
+      ${renderWristAccessory(v.accessory, 57, 138, 56, 0)}
     </svg>
   `;
 }
 
-// Partner's hand forming the iconic Turkish "Halka / O" ring with thumb & index finger!
+// Anatomically realistic Partner "Mükemmel / OK" Ring Hand (Thumb + Index joined tip-to-tip!)
 export function renderRingHandSvg(rawCfg, extraClass = '') {
   const v = resolveVisuals(rawCfg);
-  const nailSize = v.isLongNail ? 8 : 5.5;
+  const uid = nextUid('okring');
+  const nailRy = v.isLongNail ? 7.5 : 5.2;
+
   return `
-    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 160 175" fill="none" aria-hidden="true">
-      <!-- Forearm & Sleeve coming from across the table -->
-      <path d="M50 0 L56 44 L106 44 L114 0 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <path d="M46 0 L50 24 L112 24 L116 0 Z" fill="${v.sleeve}"/>
-      ${v.accessory === 'watch' ? `
-        <rect x="52" y="25" width="58" height="10" rx="3" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.4"/>
-        <circle cx="81" cy="30" r="10" fill="#1A2027" stroke="#DCE3EA" stroke-width="2"/>
-      ` : v.accessory === 'leather' ? `
-        <rect x="53" y="26" width="56" height="9" rx="4" fill="#4D2F1C" stroke="#2B190D" stroke-width="1.4"/>
-      ` : v.accessory === 'bracelet' ? `
-        <rect x="53" y="27" width="56" height="6.5" rx="3" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.4"/>
+    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 210 215" fill="none" aria-hidden="true">
+      ${skinDefs(uid, v)}
+      <!-- Forearm & Sleeve extending down from across the table -->
+      <path d="M68 0 L74 52 L124 52 L134 0 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M63 0 L68 28 C86 31 112 31 129 28 L138 0 Z" fill="${v.sleeve}"/>
+      ${renderWristAccessory(v.accessory, 71, 31, 56, 0)}
+
+      <!-- Graceful Fanned Middle, Ring & Pinky Fingers (Classic OK / Mükemmel Silhouette!) -->
+      <!-- Pinky -->
+      <path d="M126 74 C144 68 164 60 176 58 C184 57 188 63 185 70 C181 77 162 84 139 91 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <!-- Ring Finger -->
+      <path d="M123 86 C145 86 171 86 186 90 C194 92 195 100 189 105 C182 110 156 108 130 105 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <!-- Middle Finger -->
+      <path d="M115 98 C136 108 161 120 174 131 C180 137 178 145 171 147 C162 149 138 134 114 118 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+
+      <!-- Nails on Fanned Fingers -->
+      <ellipse cx="179" cy="64" rx="${nailRy * 0.9}" ry="4" transform="rotate(-14 179 64)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+      <ellipse cx="187" cy="96" rx="${nailRy}" ry="4.4" transform="rotate(8 187 96)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+      <ellipse cx="171" cy="138" rx="${nailRy}" ry="4.5" transform="rotate(34 171 138)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+
+      ${v.accessory === 'ring' ? `
+        <rect x="145" y="87" width="6" height="17" rx="2.5" transform="rotate(6 148 95)" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>
+        ${v.isFemale ? `<circle cx="148" cy="95" r="2.5" fill="#FAF6ED" stroke="#876620" stroke-width="0.8"/>` : ''}
       ` : ''}
-      <!-- Palm -->
-      <path d="M48 44 C44 68 48 92 64 102 L106 98 C118 86 118 62 110 44 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <!-- Curled middle, ring, pinky fingers extending gracefully to the side -->
-      <rect x="100" y="76" width="16" height="46" rx="8" transform="rotate(-16 100 76)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="112" y="68" width="15" height="42" rx="7.5" transform="rotate(-24 112 68)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="122" y="62" width="14" height="36" rx="7" transform="rotate(-32 122 62)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <!-- Nails on fanned fingers -->
-      <ellipse cx="114" cy="117" rx="4.5" ry="${nailSize}" transform="rotate(-16 114 117)" fill="${v.nail}"/>
-      <ellipse cx="131" cy="104" rx="4.2" ry="${nailSize * 0.9}" transform="rotate(-24 131 104)" fill="${v.nail}"/>
-      <ellipse cx="141" cy="92" rx="3.8" ry="${nailSize * 0.8}" transform="rotate(-32 141 92)" fill="${v.nail}"/>
-      <!-- Iconic Thumb + Index Finger forming the open TARGET RING ("O") -->
-      <path d="M58 84 C32 94 26 130 44 150 C58 164 84 162 96 146 C108 130 104 98 84 86"
-        stroke="${v.skin}" stroke-width="17" stroke-linecap="round" fill="none"/>
-      <path d="M58 84 C32 94 26 130 44 150 C58 164 84 162 96 146 C108 130 104 98 84 86"
-        stroke="${v.skinShadow}" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-      <!-- Crisp inner ring outline so the "O" hole is unmistakable -->
-      <circle cx="67" cy="123" r="21" fill="rgba(224, 182, 84, 0.14)" stroke="${v.skinShadow}" stroke-width="2.2"/>
-      <!-- Touching thumb + index tips & nails at the bottom of the ring -->
-      <ellipse cx="63" cy="151" rx="6" ry="4.5" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="1"/>
-      <ellipse cx="74" cy="150" rx="6" ry="4.5" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="1"/>
-      ${v.accessory === 'ring' ? `<rect x="114" y="84" width="16" height="5" rx="2.2" transform="rotate(-24 114 84)" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
+
+      <!-- Organic Palm Base -->
+      <path d="M72 48 C62 66 58 88 68 106 C80 120 112 122 126 106 C134 92 132 66 124 48 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+
+      <!-- Subtle Highlight Glow Inside the Target "O" Opening -->
+      <circle cx="80" cy="144" r="27" fill="rgba(224, 182, 84, 0.16)" stroke="rgba(224, 182, 84, 0.65)" stroke-width="1.6" stroke-dasharray="5 4"/>
+
+      <!-- Curved THUMB (Left Side of the "O" Ring) -->
+      <path d="M68 92 C42 104 34 134 44 158 C51 174 68 182 81 178 C87 175 88 166 82 162 C72 158 63 151 60 139 C58 126 65 114 78 108 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.7" stroke-linejoin="round"/>
+
+      <!-- Curved INDEX FINGER (Right Side of the "O" Ring, meeting Thumb Tip-to-Tip!) -->
+      <path d="M108 104 C122 120 124 148 112 166 C103 179 88 183 78 177 C73 173 75 163 82 162 C93 160 101 151 102 138 C103 127 97 117 88 112 Z"
+        fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.7" stroke-linejoin="round"/>
+
+      <!-- Fingertip Pinch Contact + Natural Nails at Bottom of "O" -->
+      <path d="M76 164 Q80 172 84 164" stroke="${v.skinDeep}" stroke-width="1.6" stroke-linecap="round"/>
+      <ellipse cx="73" cy="171" rx="5.2" ry="4" transform="rotate(14 73 171)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+      <ellipse cx="87" cy="170" rx="5.2" ry="4" transform="rotate(-14 87 170)" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
+      <!-- Natural Palm Fold -->
+      <path d="M76 88 Q94 96 112 90" stroke="${v.skinShadow}" stroke-width="1.4" stroke-linecap="round" opacity="0.5"/>
     </svg>
   `;
 }
 
-// Customized Fist Hand SVG (for Team Fist Bump & Cafe Table Double-Knock!)
+// Anatomically realistic Human Fist SVG (for Team Fist Bump & Cafe Table Double-Knock)
 export function renderFistHandSvg(rawCfg, extraClass = '') {
   const v = resolveVisuals(rawCfg);
+  const uid = nextUid('fist');
   return `
-    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 140 150" fill="none" aria-hidden="true">
-      <path d="M46 150 L50 106 L94 106 L100 150 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <path d="M42 150 L46 128 L98 128 L102 150 Z" fill="${v.sleeve}"/>
-      ${v.accessory === 'watch' ? `
-        <rect x="47" y="112" width="50" height="10" rx="3" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.4"/>
-        <circle cx="72" cy="117" r="9.5" fill="#1A2027" stroke="#DCE3EA" stroke-width="2"/>
-      ` : v.accessory === 'leather' ? `
-        <rect x="48" y="113" width="48" height="9" rx="4" fill="#4D2F1C" stroke="#2B190D" stroke-width="1.4"/>
-      ` : v.accessory === 'bracelet' ? `
-        <rect x="48" y="114" width="48" height="6.5" rx="3" fill="#D9B15F" stroke="#8C6B27" stroke-width="1.4"/>
-      ` : ''}
-      <!-- Clenched Knuckles -->
-      <rect x="34" y="42" width="20" height="40" rx="9" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="53" y="36" width="21" height="44" rx="9.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="73" y="38" width="21" height="42" rx="9.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="92" y="46" width="18" height="36" rx="8.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      ${v.accessory === 'ring' ? `<rect x="72" y="54" width="22" height="5.5" rx="2.4" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
-      <!-- Fist Body & Wrapped Thumb -->
-      <path d="M35 72 C35 64 109 64 109 74 L104 104 C98 112 86 114 72 114 C56 114 42 110 38 100 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <path d="M36 82 C46 72 72 72 80 82 C84 88 76 96 62 96 L42 94 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <ellipse cx="74" cy="84" rx="5.5" ry="4" fill="${v.nail}"/>
+    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 150 160" fill="none" aria-hidden="true">
+      ${skinDefs(uid, v)}
+      <path d="M52 160 L56 112 L100 112 L106 160 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M47 160 L51 136 C68 133 88 133 104 136 L109 160 Z" fill="${v.sleeve}"/>
+      ${renderWristAccessory(v.accessory, 52, 118, 52, 0)}
+      <!-- Sculpted Curled Fingers -->
+      <path d="M36 66 C35 50 43 40 53 42 C60 43 60 56 58 72 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M56 64 C56 44 65 34 76 37 C84 39 83 54 81 70 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M79 66 C80 46 89 37 99 40 C107 43 105 57 102 72 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M99 72 C102 55 110 47 118 52 C124 56 121 70 116 84 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      ${v.accessory === 'ring' ? `<rect x="81" y="54" width="21" height="5" rx="2.3" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
+      <!-- Fist Palm & Wrapped Thumb -->
+      <path d="M36 70 C40 62 114 62 118 76 L112 108 C105 118 90 120 76 120 C58 120 44 114 39 102 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M37 85 C48 72 78 72 87 82 C92 89 84 99 66 99 L44 96 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <ellipse cx="81" cy="85" rx="5.5" ry="4" fill="${v.nail}" stroke="${v.skinShadow}" stroke-width="0.8"/>
     </svg>
   `;
 }
 
-// Customized Two-Finger Victory / Salute Hand SVG (for Solo Pişti & Joker +20!)
+// Anatomically realistic Two-Finger Salute Hand SVG
 export function renderSaluteHandSvg(rawCfg, extraClass = '') {
   const v = resolveVisuals(rawCfg);
-  const fw = v.isFemale ? 15.5 : 18.5;
-  const nailH = v.isLongNail ? 16 : 11;
+  const uid = nextUid('sal');
+  const nailRy = v.isLongNail ? 8 : 5.5;
   return `
-    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 140 165" fill="none" aria-hidden="true">
-      <path d="M48 165 L52 122 L98 122 L104 165 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <path d="M44 165 L48 142 L102 142 L106 165 Z" fill="${v.sleeve}"/>
-      ${v.accessory === 'watch' ? `
-        <rect x="49" y="126" width="52" height="10" rx="3" fill="#9AA3AD" stroke="#4D5660" stroke-width="1.4"/>
-        <circle cx="75" cy="131" r="9.5" fill="#1A2027" stroke="#DCE3EA" stroke-width="2"/>
-      ` : ''}
-      <!-- Extended Index & Middle Fingers (Classic "Selam / Aldım" V-flick) -->
-      <rect x="46" y="18" width="${fw}" height="74" rx="${fw / 2}" transform="rotate(-11 54 88)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="74" y="16" width="${fw}" height="76" rx="${fw / 2}" transform="rotate(11 82 88)" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="42" y="22" width="${fw * 0.56}" height="${nailH}" rx="4.5" transform="rotate(-11 54 88)" fill="${v.nail}"/>
-      <rect x="80" y="20" width="${fw * 0.56}" height="${nailH}" rx="4.5" transform="rotate(11 82 88)" fill="${v.nail}"/>
-      <!-- Folded Ring & Pinky + Palm -->
-      <rect x="88" y="70" width="18" height="34" rx="8.5" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <rect x="102" y="76" width="16" height="30" rx="8" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      ${v.accessory === 'ring' ? `<rect x="87" y="83" width="20" height="5" rx="2.2" fill="#D8B35D" stroke="#876620" stroke-width="1.1"/>` : ''}
-      <path d="M42 82 C44 72 114 74 114 90 L108 118 C102 126 88 128 72 128 C54 128 42 120 42 104 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <path d="M42 96 C54 82 82 84 88 94 C90 100 80 108 64 108 L44 106 Z" fill="${v.skin}" stroke="${v.skinShadow}" stroke-width="2"/>
-      <ellipse cx="81" cy="95" rx="5.5" ry="4" fill="${v.nail}"/>
+    <svg class="fp-gesture-hand ${extraClass}" viewBox="0 0 155 175" fill="none" aria-hidden="true">
+      ${skinDefs(uid, v)}
+      <path d="M54 175 L58 128 L104 128 L110 175 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M49 175 L53 150 C70 147 92 147 108 150 L113 175 Z" fill="${v.sleeve}"/>
+      ${renderWristAccessory(v.accessory, 54, 132, 54, 0)}
+      <!-- Graceful Tapered V-Fingers -->
+      <path d="M58 96 C50 72 41 40 42 25 C43 17 50 15 55 19 C61 24 66 52 74 88 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M77 88 C82 62 91 31 96 19 C100 12 108 13 111 19 C114 26 106 56 97 92 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <ellipse cx="48" cy="24" rx="4.8" ry="${nailRy}" transform="rotate(-14 48 24)" fill="${v.nail}"/>
+      <ellipse cx="103" cy="21" rx="4.9" ry="${nailRy}" transform="rotate(14 103 21)" fill="${v.nail}"/>
+      <!-- Folded Ring & Pinky + Palm + Thumb -->
+      <path d="M96 86 C100 72 110 70 115 77 C119 84 115 100 109 108 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M108 92 C113 80 122 80 125 87 C128 94 123 108 117 114 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M48 88 C52 78 116 80 120 96 L114 124 C106 134 90 136 74 136 C56 136 46 126 48 106 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <path d="M48 102 C60 88 88 89 94 99 C97 106 86 114 68 114 L50 111 Z" fill="url(#${uid}_g)" stroke="${v.skinDeep}" stroke-width="1.6"/>
+      <ellipse cx="87" cy="100" rx="5.5" ry="4" fill="${v.nail}"/>
     </svg>
   `;
 }

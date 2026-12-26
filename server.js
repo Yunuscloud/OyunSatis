@@ -673,7 +673,7 @@ const server = http.createServer(async (req, res) => {
           const result = playPistiCard(room.game, playerId, body.cardId, Boolean(body.asBluff), body.playStyle || 'hirsli');
           if (!result.ok) return sendJson(res, 400, { ok: false, error: result.error });
           maybeRecordPistiVictory(room);
-          const extra = room.game.lastEvent?.type === 'pisti' || room.game.lastEvent?.type === 'doublePisti' ? 2500 : 0;
+          const extra = room.game.lastEvent?.type === 'pisti' || room.game.lastEvent?.type === 'doublePisti' ? 4300 : 0;
           scheduleTurnTimeout(room, extra);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
@@ -712,6 +712,37 @@ const server = http.createServer(async (req, res) => {
           scheduleTurnTimeout(room, 1800);
           broadcastRoom(room);
           return sendJson(res, 200, { ok: true, room: serializeRoom(room, playerId) });
+        }
+
+        if (op === 'demoAnim') {
+          if (!room.game || room.game.type !== 'pisti') {
+            return sendJson(res, 400, { ok: false, error: 'Aktif Pişti oyunu yok.' });
+          }
+          const g = room.game;
+          const actor = g.seated[0];
+          const partner = g.seated.find(p => p.teamIdx === actor.teamIdx && p.id !== actor.id) || g.seated[1];
+          const isDouble = Boolean(body.isDouble);
+          const rank = isDouble ? 'J' : 'K';
+          g.lastEvent = {
+            type: isDouble ? 'doublePisti' : 'pisti',
+            by: actor.name,
+            byId: actor.id,
+            byHand: actor.handConfig,
+            partnerId: partner?.id,
+            partnerName: partner?.name,
+            partnerHand: partner?.handConfig,
+            pistiAnim: String(body.anim || 'partnerRingSlap'),
+            sideIdx: actor.teamIdx,
+            style: 'hirsli',
+            card: { id: `${rank}♥`, rank, suit: '♥' },
+            prevTopCard: { id: `${rank}♠`, rank, suit: '♠' },
+            capturedCount: 2,
+            beforeCount: 1,
+            text: isDouble ? `${actor.name} Joker ile Pişti yaptı (+20)` : `${actor.name} Pişti yaptı (+10)`,
+            at: Date.now(),
+          };
+          broadcastRoom(room);
+          return sendJson(res, 200, { ok: true });
         }
 
         return sendJson(res, 400, { ok: false, error: 'Geçersiz Pişti komutu.' });

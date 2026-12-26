@@ -129,7 +129,10 @@ export function mountPisti(container, onExit) {
     if (ev.type === 'pisti' || ev.type === 'doublePisti') {
       const anim = ev.pistiAnim || 'pistiFlip';
 
-      // TEAM PİŞTİ #1: Partner reaches across with thumb+index "O" ring -> you SLAP the Pişti cards onto their ring hand!
+      // TEAM PİŞTİ #1: Slow 3-Beat Choreography!
+      // Beat 1 (0–950ms): Partner slowly reaches their open hand forward across the table
+      // Beat 2 (950–2150ms): Partner pinches thumb + index into the unmistakable "Mükemmel" (OK) ring and holds it toward you
+      // Beat 3 (2150–4150ms): Your hand rises with the Pişti cards and SLAPS them right onto their ring!
       if (anim === 'partnerRingSlap') {
         sound.playFlip();
         activeFx = { kind: 'partnerRingSlap', event: ev, stage: 'reach', fromMe };
@@ -137,24 +140,31 @@ export function mountPisti(container, onExit) {
 
         const t1 = setTimeout(() => {
           if (!activeFx || activeFx.event.at !== ev.at) return;
+          activeFx.stage = 'ring';
+          sound.playPop();
+          render();
+        }, 950);
+
+        const t2 = setTimeout(() => {
+          if (!activeFx || activeFx.event.at !== ev.at) return;
           activeFx.stage = 'slap';
           sound.playPalmSlap();
           burstConfetti();
           render();
-        }, 540);
+        }, 2150);
 
-        const t2 = setTimeout(() => {
+        const t3 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 2550);
+        }, 4150);
 
-        fxTimers.push(t1, t2);
+        fxTimers.push(t1, t2, t3);
         return;
       }
 
-      // TEAM PİŞTİ #2: Partner High-Five Clap across the felt!
+      // TEAM PİŞTİ #2: Slow Partner High-Five Clap across the felt!
       if (anim === 'partnerHighFive') {
         sound.playFlip();
         activeFx = { kind: 'partnerHighFive', event: ev, stage: 'reach', fromMe };
@@ -166,20 +176,20 @@ export function mountPisti(container, onExit) {
           sound.playPalmSlap();
           burstConfetti();
           render();
-        }, 480);
+        }, 950);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 2450);
+        }, 3200);
 
         fxTimers.push(t1, t2);
         return;
       }
 
-      // TEAM PİŞTİ #3: Partner Fist Bump dead-center over the Pişti pair!
+      // TEAM PİŞTİ #3: Slow Partner Fist Bump dead-center over the Pişti pair!
       if (anim === 'partnerFistBump') {
         sound.playFlip();
         activeFx = { kind: 'partnerFistBump', event: ev, stage: 'reach', fromMe };
@@ -191,14 +201,14 @@ export function mountPisti(container, onExit) {
           sound.playHeavySlam();
           burstConfetti();
           render();
-        }, 480);
+        }, 950);
 
         const t2 = setTimeout(() => {
           if (activeFx && activeFx.event.at === ev.at) {
             activeFx = null;
             render();
           }
-        }, 2450);
+        }, 3200);
 
         fxTimers.push(t1, t2);
         return;
@@ -419,14 +429,21 @@ export function mountPisti(container, onExit) {
     const isDouble = ev.type === 'doublePisti';
     const badgeLabel = isDouble ? 'JOKER İLE PİŞTİ · +20' : 'PİŞTİ · +10';
 
-    // TEAM ANIMATION #1: Partner forms Thumb+Index Ring across table -> You SLAP Pişti cards onto their ring!
+    // TEAM ANIMATION #1: 3-Beat Slow Choreography:
+    // 1. Partner reaches open hand forward ('reach')
+    // 2. Partner pinches thumb + index into crisp "Mükemmel / OK" ring ('ring')
+    // 3. Your hand aims and SLAPS the Pişti cards straight onto the ring ('slap')
     if (activeFx.kind === 'partnerRingSlap') {
-      const isSlapped = activeFx.stage === 'slap';
+      const stage = activeFx.stage;
+      const isSlapped = stage === 'slap';
+      const showRing = stage === 'ring' || isSlapped;
       return `
         <div class="pisti-flip-overlay team-pisti-stage">
-          <div class="team-partner-tag">${escapeHtml(ev.partnerName || 'Eşin')} halka uzattı</div>
-          <div class="ring-slap-arena ${isSlapped ? 'slapped' : ''}">
-            ${renderRingHandSvg(partnerHand, 'ring-target-hand')}
+          <div class="ring-slap-arena stage-${stage}">
+            ${!showRing
+              ? renderActionHandSvg(partnerHand, 'ring-reach-open-hand')
+              : renderRingHandSvg(partnerHand, `ring-target-hand ${isSlapped ? 'recoil' : 'formed'}`)
+            }
             ${isSlapped ? `<div class="slam-shockwave ring-hit-wave"></div>` : ''}
             <div class="ring-slap-cards ${isSlapped ? 'impact' : ''}">
               ${ev.prevTopCard ? renderAuthenticCard(ev.prevTopCard, 'mini-fx-card') : ''}
@@ -735,20 +752,13 @@ export function mountPisti(container, onExit) {
             </div>
           </div>
 
-          <!-- Other Seats (Partner sits across center in 4p Team mode!) -->
+          <!-- Other Seats (Clean names only — NO redundant card-count stacks!) -->
           <div class="pisti-opponents-row ${g.isTeamMode ? 'team-seating-row' : ''}">
-            ${orderedOthers.map(({ seat: op, isPartner }) => {
-              const rawCnt = g.handCounts?.[op.id] || 0;
-              const cnt = dealSeq ? Math.min(rawCnt, dealSeq.oppShown) : rawCnt;
-              return `
-                <div class="pisti-opponent-seat ${op.id === g.activePlayerId ? 'turn-now' : ''} ${isPartner ? 'partner-seat' : ''}">
-                  <span>${escapeHtml(op.name)}${isPartner ? ' <small class="partner-badge">Eşin</small>' : ''}</span>
-                  <span class="mini-backs" aria-label="${cnt} kart">
-                    ${Array.from({ length: cnt }, (_, idx) => `<span class="mini-card-back ${dealSeq && idx === cnt - 1 ? 'deal-mini-pop' : ''}"></span>`).join('')}
-                  </span>
-                </div>
-              `;
-            }).join('')}
+            ${orderedOthers.map(({ seat: op, isPartner }) => `
+              <div class="pisti-opponent-seat ${op.id === g.activePlayerId ? 'turn-now' : ''} ${isPartner ? 'partner-seat' : ''}">
+                <span>${escapeHtml(op.name)}${isPartner ? ' <small class="partner-badge">Eşin</small>' : ''}</span>
+              </div>
+            `).join('')}
           </div>
 
           <!-- Center Deck + Authentic Table Pile -->

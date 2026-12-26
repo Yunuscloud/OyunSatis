@@ -3977,88 +3977,108 @@ body.drawing-lock {
   border-radius: 999px;
 }
 
-/* 1. Partner Thumb+Index Ring Slap Arena */
+/* 1. Partner Thumb+Index ("Mükemmel" / OK) Slow 3-Beat Ring Slap Arena */
 .ring-slap-arena {
   position: relative;
-  width: 250px;
-  height: 230px;
+  width: 300px;
+  height: 270px;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 
-.ring-target-hand {
+.ring-reach-open-hand {
   position: absolute;
-  top: -8px;
+  top: -10px;
   left: 50%;
-  transform: translateX(-50%);
-  width: 146px;
-  height: 160px;
+  width: 158px;
+  height: 180px;
   z-index: 2;
-  filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.45));
-  animation: partnerRingReach 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+  filter: drop-shadow(0 12px 16px rgba(0, 0, 0, 0.45));
+  animation: partnerOpenReachSlow 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-.ring-slap-arena.slapped .ring-target-hand {
-  animation: partnerRingRecoil 0.36s var(--ease-bounce) forwards;
+.ring-target-hand {
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 196px;
+  height: 200px;
+  z-index: 2;
+  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.48));
+}
+
+.ring-target-hand.formed {
+  animation: partnerFormOkRingSlow 0.7s cubic-bezier(0.22, 1.15, 0.36, 1) forwards;
+}
+
+.ring-target-hand.recoil {
+  animation: partnerRingRecoilSlow 0.6s cubic-bezier(0.22, 1.2, 0.36, 1) forwards;
 }
 
 .ring-slap-cards {
   position: relative;
   z-index: 4;
   display: flex;
-  gap: 4px;
-  transform: translateY(72px) scale(0.84) rotate(-8deg);
+  gap: 5px;
+  transform: translate(-12px, 110px) scale(0.86) rotate(-10deg);
   opacity: 0;
-  transition: transform 0.22s cubic-bezier(0.2, 1.4, 0.36, 1), opacity 0.16s ease;
+  transition: transform 0.58s cubic-bezier(0.2, 1.25, 0.32, 1), opacity 0.25s ease;
 }
 
 .ring-slap-cards.impact {
-  transform: translateY(14px) scale(0.92) rotate(-4deg);
+  transform: translate(-14px, 24px) scale(0.94) rotate(-5deg);
   opacity: 1;
 }
 
 .mini-fx-card.authentic-card {
-  width: 68px;
-  height: 98px;
+  width: 72px;
+  height: 104px;
 }
 
 .ring-slapper-hand {
   position: absolute;
   bottom: -24px;
-  right: 8px;
-  width: 118px;
-  height: 134px;
+  right: 12px;
+  width: 138px;
+  height: 158px;
   z-index: 6;
-  filter: drop-shadow(0 12px 18px rgba(0, 0, 0, 0.5));
+  filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.5));
   opacity: 0;
-  transform: translate(35px, 75px) rotate(-14deg) scale(1.1);
+  transform: translate(42px, 95px) rotate(-16deg) scale(1.12);
 }
 
 .ring-slapper-hand.impact {
-  animation: slapperStrikeRing 0.52s cubic-bezier(0.18, 1.35, 0.32, 1) forwards;
+  animation: slapperStrikeRingSlow 0.85s cubic-bezier(0.18, 1.25, 0.32, 1) forwards;
 }
 
 .ring-hit-wave {
   z-index: 5;
 }
 
-@keyframes partnerRingReach {
-  0% { transform: translateX(-50%) translateY(-65px) scale(0.82); opacity: 0; }
-  100% { transform: translateX(-50%) translateY(0) scale(1); opacity: 1; }
+@keyframes partnerOpenReachSlow {
+  0% { transform: translateX(-50%) rotate(180deg) translateY(75px) scale(0.86); opacity: 0; }
+  100% { transform: translateX(-50%) rotate(180deg) translateY(6px) scale(1); opacity: 1; }
 }
 
-@keyframes partnerRingRecoil {
-  0% { transform: translateX(-50%) translateY(0) scale(1); }
-  35% { transform: translateX(-50%) translateY(-12px) scale(1.06) rotate(4deg); }
+@keyframes partnerFormOkRingSlow {
+  0% { transform: translateX(-50%) translateY(-10px) scale(0.92); opacity: 0.72; }
+  55% { transform: translateX(-50%) translateY(6px) scale(1.04); opacity: 1; }
+  100% { transform: translateX(-50%) translateY(2px) scale(1); opacity: 1; }
+}
+
+@keyframes partnerRingRecoilSlow {
+  0% { transform: translateX(-50%) translateY(2px) scale(1); }
+  35% { transform: translateX(-50%) translateY(-16px) scale(1.05) rotate(4deg); }
   100% { transform: translateX(-50%) translateY(-2px) scale(1) rotate(0deg); }
 }
 
-@keyframes slapperStrikeRing {
-  0% { transform: translate(32px, 74px) rotate(-14deg) scale(1.22); opacity: 0.7; }
-  45% { transform: translate(-24px, -22px) rotate(-6deg) scale(0.96); opacity: 1; }
-  75% { transform: translate(-18px, -14px) rotate(-3deg) scale(1); opacity: 1; }
-  100% { transform: translate(-12px, -8px) rotate(-4deg) scale(0.98); opacity: 0.94; }
+@keyframes slapperStrikeRingSlow {
+  0% { transform: translate(42px, 92px) rotate(-16deg) scale(1.18); opacity: 0; }
+  25% { transform: translate(12px, 18px) rotate(-12deg) scale(1.12); opacity: 1; }
+  62% { transform: translate(-38px, -22px) rotate(-6deg) scale(0.96); opacity: 1; }
+  100% { transform: translate(-28px, -12px) rotate(-4deg) scale(1); opacity: 0.96; }
 }
 
 /* 2. Partner High-Five Clap Arena */
